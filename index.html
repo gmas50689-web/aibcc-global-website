@@ -902,5 +902,208 @@ renderTasks();
 })();
 </script>
 
+<style>
+#sales-manager {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 30px 20px;
+  border-radius: 16px;
+  background: #101b32;
+  color: white;
+}
+#sales-manager .sm-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+#sales-manager input,
+#sales-manager select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #65738d;
+  background: white;
+  color: #172033;
+}
+#sales-manager button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #8064f5;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#sales-manager .sm-summary {
+  padding: 18px;
+  border-radius: 10px;
+  background: #203251;
+  margin: 20px 0;
+}
+#sales-manager .sm-item {
+  padding: 16px;
+  border: 1px solid #3b4d6b;
+  background: #203251;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+#sales-manager .sm-item small {
+  display: block;
+  color: #c1cce0;
+  margin-top: 6px;
+}
+#sales-manager .sm-delete {
+  background: #d94b59;
+  margin-top: 12px;
+}
+</style>
+
+<section id="sales-manager">
+  <h2>💼 Sales Manager</h2>
+  <p>Pusat pencatatan pelanggan dan transaksi AIBCC Global.</p>
+
+  <div class="sm-summary">
+    <h3>Total Penjualan Tercatat</h3>
+    <h2 id="sm-total">Rp0</h2>
+    <small>Perhitungan berdasarkan pesanan berstatus Lunas.</small>
+  </div>
+
+  <form id="sm-form" class="sm-form">
+    <input id="sm-customer" placeholder="Nama pembeli" required>
+    <input id="sm-product" placeholder="Nama produk" required>
+    <input id="sm-price" type="number" min="0"
+      placeholder="Nominal pesanan (Rp)" required>
+
+    <select id="sm-status">
+      <option>Menunggu Pembayaran</option>
+      <option>Lunas</option>
+      <option>Dibatalkan</option>
+    </select>
+
+    <button type="submit">+ Catat Pesanan</button>
+  </form>
+
+  <h3>📋 Daftar Pesanan</h3>
+  <div id="sm-list"></div>
+</section>
+
+<script>
+(function () {
+  const key = "aibcc_sales_manager_v1";
+  const form = document.getElementById("sm-form");
+  const list = document.getElementById("sm-list");
+  const total = document.getElementById("sm-total");
+  if (!form || !list || !total) return;
+
+  let orders = [];
+
+  try {
+    orders = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(orders)) orders = [];
+  } catch (error) {
+    orders = [];
+  }
+
+  function rupiah(value) {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    }).format(value);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(orders));
+      return true;
+    } catch (error) {
+      alert("Penyimpanan browser tidak tersedia.");
+      return false;
+    }
+  }
+
+  function render() {
+    list.replaceChildren();
+
+    const revenue = orders
+      .filter(order => order.status === "Lunas")
+      .reduce((sum, order) => sum + order.price, 0);
+
+    total.textContent = rupiah(revenue);
+
+    if (!orders.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Belum ada pesanan yang dicatat.";
+      list.appendChild(empty);
+      return;
+    }
+
+    orders.forEach(function (order, index) {
+      const card = document.createElement("div");
+      card.className = "sm-item";
+
+      const name = document.createElement("strong");
+      name.textContent = order.customer;
+
+      const detail = document.createElement("small");
+      detail.textContent =
+        order.product + " • " + rupiah(order.price) +
+        " • " + order.status;
+
+      const remove = document.createElement("button");
+      remove.className = "sm-delete";
+      remove.type = "button";
+      remove.textContent = "Hapus Pesanan";
+      remove.dataset.index = index;
+
+      card.append(name, detail, remove);
+      list.appendChild(card);
+    });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    const customer = document.getElementById("sm-customer").value.trim();
+    const product = document.getElementById("sm-product").value.trim();
+    const price = Number(document.getElementById("sm-price").value);
+    const status = document.getElementById("sm-status").value;
+
+    if (!customer || !product || !Number.isFinite(price) || price < 0) {
+      alert("Periksa kembali data pesanan.");
+      return;
+    }
+
+    orders.push({ customer, product, price, status });
+
+    if (save()) {
+      form.reset();
+      render();
+      alert("Pesanan berhasil dicatat!");
+    } else {
+      orders.pop();
+    }
+  });
+
+  list.addEventListener("click", function (event) {
+    const button = event.target.closest(".sm-delete");
+    if (!button) return;
+
+    const index = Number(button.dataset.index);
+    if (!Number.isInteger(index) || index < 0 || index >= orders.length) return;
+
+    if (confirm("Yakin ingin menghapus pesanan ini?")) {
+      const removed = orders.splice(index, 1);
+      if (!save()) orders.splice(index, 0, removed[0]);
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+
 </body>
 </html>
