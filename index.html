@@ -119,18 +119,71 @@ footer strong{color:white}
 </section>
 
 <section id="dashboard" class="dashboard">
- <div class="section-title">
-  <h2>Owner Dashboard</h2>
-  <p>Pusat pemantauan pengembangan AIBCC Global.</p>
- </div>
- <div class="dashboard-note">DEMO AWAL: Dashboard ini hanya tampilan informasi. Belum terhubung dengan database, login, atau karyawan AI otomatis.</div>
- <div class="cards">
-  <div class="card"><h3>AI Employees</h3><p>Rencana tim asisten AI.</p><div class="stat">8 Peran</div></div>
-  <div class="card"><h3>Product Factory</h3><p>Pusat pengembangan produk digital.</p><div class="stat">Persiapan</div></div>
-  <div class="card"><h3>Marketing Center</h3><p>Pusat strategi pemasaran.</p><div class="stat">Persiapan</div></div>
-  <div class="card"><h3>Finance Center</h3><p>Pusat perencanaan keuangan.</p><div class="stat">Rp 0</div></div>
- </div>
+  <div class="section-title">
+    <h2>AIBCC Global Command Center</h2>
+    <p>Pusat kendali dan pengawasan bisnis oleh pemilik.</p>
+  </div>
+
+  <div class="dashboard-note">
+    MODE DEMO: Data disimpan di browser perangkat ini.
+    Belum terhubung dengan AI otomatis atau database online.
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <div class="emoji">🤖</div>
+      <h3>AI Employees</h3>
+      <p>Tim digital AIBCC Global</p>
+      <div class="stat">8 Jabatan</div>
+    </div>
+    <div class="card">
+      <div class="emoji">📋</div>
+      <h3>Task Center</h3>
+      <p>Daftar tugas bisnis</p>
+      <div class="stat" id="taskCount">0 Tugas</div>
+    </div>
+    <div class="card">
+      <div class="emoji">✅</div>
+      <h3>Approval Desk</h3>
+      <p>Tugas menunggu persetujuan</p>
+      <div class="stat" id="approvalCount">0 Tugas</div>
+    </div>
+    <div class="card">
+      <div class="emoji">💰</div>
+      <h3>Finance Center</h3>
+      <p>Catatan keuangan demo</p>
+      <div class="stat">Rp 0</div>
+    </div>
+  </div>
+
+  <div class="card" style="margin-top:25px">
+    <h3>👥 Tim AI AIBCC Global</h3>
+    <div id="aiTeam"></div>
+  </div>
+
+  <div class="card" style="margin-top:25px">
+    <h3>📋 Buat Tugas Baru</h3>
+    <form id="taskForm">
+      <input id="taskInput" required
+        placeholder="Contoh: Riset produk digital populer"
+        style="width:100%;padding:13px;margin:15px 0;border:1px solid #ccd7e8;border-radius:8px">
+      <select id="taskAgent"
+        style="width:100%;padding:13px;border:1px solid #ccd7e8;border-radius:8px">
+        <option>AI CEO Assistant</option>
+        <option>AI Market Researcher</option>
+        <option>AI Product Creator</option>
+        <option>AI Graphic Designer</option>
+        <option>AI Content Creator</option>
+        <option>AI SEO Specialist</option>
+        <option>AI Sales Manager</option>
+        <option>AI Finance Analyst</option>
+      </select>
+      <button class="btn" type="submit">+ Tambahkan Tugas</button>
+    </form>
+    <div id="taskList" style="margin-top:20px"></div>
+  </div>
 </section>
+
 
 <section class="cta">
  <h2>Mari Bangun Masa Depan Bersama</h2>
@@ -144,6 +197,83 @@ footer strong{color:white}
  AI for a Better Future<br>
  © 2026 AIBCC Global. All Rights Reserved.
 </footer>
+
+<script>
+const agents = [
+ "AI CEO Assistant",
+ "AI Market Researcher",
+ "AI Product Creator",
+ "AI Graphic Designer",
+ "AI Content Creator",
+ "AI SEO Specialist",
+ "AI Sales Manager",
+ "AI Finance Analyst"
+];
+
+let tasks = JSON.parse(
+ localStorage.getItem("aibcc_tasks") || "[]"
+);
+
+const team = document.getElementById("aiTeam");
+const list = document.getElementById("taskList");
+
+team.innerHTML = agents.map(name =>
+ `<p style="padding:10px;border-bottom:1px solid #eee">
+   🤖 ${name} — <b>Siap menerima tugas</b>
+  </p>`
+).join("");
+
+function saveTasks() {
+ localStorage.setItem("aibcc_tasks", JSON.stringify(tasks));
+ renderTasks();
+}
+
+function renderTasks() {
+ list.innerHTML = tasks.length
+ ? tasks.map((task,i) => `
+   <div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px">
+    <b>${task.name.replace(/</g,"&lt;")}</b>
+    <p>${task.agent}</p>
+    <p>Status: <b>${task.status}</b></p>
+    <button onclick="approveTask(${i})">Setujui</button>
+    <button onclick="deleteTask(${i})">Hapus</button>
+   </div>
+ `).join("")
+ : "<p>Belum ada tugas.</p>";
+
+ document.getElementById("taskCount").textContent =
+ tasks.length + " Tugas";
+
+ document.getElementById("approvalCount").textContent =
+ tasks.filter(t => t.status === "Menunggu").length + " Tugas";
+}
+
+document.getElementById("taskForm").addEventListener("submit",e => {
+ e.preventDefault();
+
+ tasks.push({
+  name: document.getElementById("taskInput").value,
+  agent: document.getElementById("taskAgent").value,
+  status: "Menunggu"
+ });
+
+ document.getElementById("taskInput").value = "";
+ saveTasks();
+});
+
+function approveTask(i) {
+ tasks[i].status = "Disetujui";
+ saveTasks();
+}
+
+function deleteTask(i) {
+ tasks.splice(i,1);
+ saveTasks();
+}
+
+renderTasks();
+</script>
+</body>
 
 </body>
 </html>
