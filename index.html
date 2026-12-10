@@ -1330,5 +1330,209 @@ renderTasks();
 })();
 </script>
 
+<style>
+#backup-center {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 30px 20px;
+  border-radius: 16px;
+  background: #101b32;
+  color: white;
+}
+#backup-center p {
+  color: #c1cce0;
+}
+#backup-center .bc-actions {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin: 22px 0;
+}
+#backup-center button,
+#backup-center label {
+  display: inline-block;
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #8064f5;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#backup-center .bc-warning {
+  padding: 15px;
+  background: #293b58;
+  border-radius: 10px;
+  margin-top: 20px;
+}
+#backup-center input[type=file] {
+  display: none;
+}
+#backup-center #bc-message {
+  margin-top: 15px;
+  color: #a8e6c1;
+}
+</style>
+
+<section id="backup-center">
+  <h2>🛡️ Backup Center</h2>
+  <p>Pusat pencadangan dan pemulihan data AIBCC Global.</p>
+
+  <div class="bc-actions">
+    <button type="button" id="bc-export">
+      ⬇️ Download Backup
+    </button>
+
+    <label for="bc-import">
+      📂 Pulihkan Backup
+    </label>
+    <input type="file" id="bc-import" accept=".json,application/json">
+  </div>
+
+  <div class="bc-warning">
+    <strong>⚠️ Informasi penting</strong>
+    <p>
+      Simpan file backup di tempat aman. Pemulihan akan mengganti
+      data lokal untuk modul yang tersedia di dalam file backup.
+    </p>
+  </div>
+
+  <p id="bc-message" aria-live="polite">
+    Backup mencakup data produk, pemasaran, penjualan, dan keuangan.
+  </p>
+</section>
+
+<script>
+(function () {
+  const keys = [
+    "aibcc_product_factory_v1",
+    "aibcc_marketing_center_v1",
+    "aibcc_sales_manager_v1",
+    "aibcc_finance_center_v1"
+  ];
+
+  const exportButton = document.getElementById("bc-export");
+  const importInput = document.getElementById("bc-import");
+  const message = document.getElementById("bc-message");
+
+  if (!exportButton || !importInput || !message) return;
+
+  function readData() {
+    const data = {};
+
+    keys.forEach(function (key) {
+      const raw = localStorage.getItem(key);
+      if (raw !== null) {
+        data[key] = JSON.parse(raw);
+      } else {
+        data[key] = [];
+      }
+    });
+
+    return data;
+  }
+
+  exportButton.addEventListener("click", function () {
+    try {
+      const backup = {
+        app: "AIBCC Global",
+        version: 1,
+        createdAt: new Date().toISOString(),
+        data: readData()
+      };
+
+      const blob = new Blob(
+        [JSON.stringify(backup, null, 2)],
+        { type: "application/json" }
+      );
+
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "AIBCC-Global-Backup.json";
+      link.click();
+
+      setTimeout(function () {
+        URL.revokeObjectURL(url);
+      }, 1000);
+
+      message.textContent = "File backup berhasil disiapkan.";
+    } catch (error) {
+      message.textContent = "Backup gagal. Periksa penyimpanan browser.";
+    }
+  });
+
+  importInput.addEventListener("change", async function () {
+    const file = importInput.files[0];
+    if (!file) return;
+
+    try {
+      if (file.size > 5 * 1024 * 1024) {
+        throw new Error("Ukuran file terlalu besar.");
+      }
+
+      const backup = JSON.parse(await file.text());
+
+      if (
+        backup.app !== "AIBCC Global" ||
+        backup.version !== 1 ||
+        !backup.data ||
+        typeof backup.data !== "object"
+      ) {
+        throw new Error("Format backup tidak dikenali.");
+      }
+
+      const valid = {};
+
+      keys.forEach(function (key) {
+        if (Object.prototype.hasOwnProperty.call(backup.data, key)) {
+          if (!Array.isArray(backup.data[key])) {
+            throw new Error("Data backup tidak valid.");
+          }
+          valid[key] = backup.data[key];
+        }
+      });
+
+      if (Object.keys(valid).length === 0) {
+        throw new Error("Tidak ada data modul yang dapat dipulihkan.");
+      }
+
+      if (!confirm(
+        "Pulihkan data backup? Data lokal untuk modul yang dipulihkan akan diganti."
+      )) {
+        return;
+      }
+
+      const previous = {};
+      keys.forEach(function (key) {
+        previous[key] = localStorage.getItem(key);
+      });
+
+      try {
+        Object.keys(valid).forEach(function (key) {
+          localStorage.setItem(key, JSON.stringify(valid[key]));
+        });
+      } catch (error) {
+        keys.forEach(function (key) {
+          if (previous[key] === null) {
+            localStorage.removeItem(key);
+          } else {
+            localStorage.setItem(key, previous[key]);
+          }
+        });
+        throw error;
+      }
+
+      message.textContent =
+        "Data berhasil dipulihkan. Muat ulang halaman untuk memperbarui tampilan.";
+      importInput.value = "";
+    } catch (error) {
+      message.textContent = "Pemulihan gagal: " + error.message;
+      importInput.value = "";
+    }
+  });
+})();
+</script>
+
 </body>
 </html>
