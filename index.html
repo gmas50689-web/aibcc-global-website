@@ -483,5 +483,231 @@ renderTasks();
 </script>
 </body>
 
+<style>
+#product-factory {
+  padding: 35px 20px;
+  margin: 30px auto;
+  max-width: 1100px;
+  background: #101b32;
+  color: white;
+  border-radius: 16px;
+}
+#product-factory h2 {
+  color: #ffffff;
+  margin-bottom: 8px;
+}
+#product-factory .pf-desc {
+  color: #b9c6dc;
+  margin-bottom: 22px;
+}
+#product-factory .pf-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin-bottom: 25px;
+}
+#product-factory input,
+#product-factory select {
+  width: 100%;
+  padding: 12px;
+  border: 1px solid #52617c;
+  border-radius: 8px;
+  background: #ffffff;
+  color: #172033;
+  box-sizing: border-box;
+}
+#product-factory button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #8064f5;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#product-factory .pf-item {
+  background: #1d2b46;
+  border: 1px solid #344663;
+  padding: 15px;
+  border-radius: 10px;
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+#product-factory .pf-item small {
+  display: block;
+  color: #b9c6dc;
+  margin-top: 5px;
+}
+#product-factory .pf-delete {
+  background: #d94b59;
+}
+#product-factory .pf-empty {
+  color: #b9c6dc;
+  padding: 15px 0;
+}
+</style>
+
+<section id="product-factory">
+  <h2>🏭 Product Factory</h2>
+  <p class="pf-desc">
+    Pusat pengelolaan dan pengembangan produk digital AIBCC Global.
+  </p>
+
+  <form class="pf-form" id="pf-form">
+    <input id="pf-name" type="text"
+      placeholder="Nama produk digital" required>
+
+    <select id="pf-category" required>
+      <option value="">Pilih kategori</option>
+      <option>Perangkat Pembelajaran</option>
+      <option>E-book Pendidikan</option>
+      <option>Template Digital</option>
+      <option>Desain Grafis</option>
+      <option>Produk Digital Lainnya</option>
+    </select>
+
+    <input id="pf-price" type="number"
+      placeholder="Harga jual (Rp)" min="0" required>
+
+    <select id="pf-status">
+      <option>Ide Produk</option>
+      <option>Sedang Dikerjakan</option>
+      <option>Siap Dijual</option>
+    </select>
+
+    <button type="submit">+ Tambahkan Produk</button>
+  </form>
+
+  <h3>📦 Daftar Produk</h3>
+  <div id="pf-list">
+    <p class="pf-empty">Memuat daftar produk...</p>
+  </div>
+</section>
+
+<script>
+(function () {
+  const storageKey = "aibcc_product_factory_v1";
+  const form = document.getElementById("pf-form");
+  const list = document.getElementById("pf-list");
+
+  if (!form || !list) return;
+
+  let products = [];
+
+  try {
+    products = JSON.parse(localStorage.getItem(storageKey) || "[]");
+    if (!Array.isArray(products)) products = [];
+  } catch (error) {
+    products = [];
+  }
+
+  function saveProducts() {
+    try {
+      localStorage.setItem(storageKey, JSON.stringify(products));
+      return true;
+    } catch (error) {
+      alert("Penyimpanan browser penuh atau tidak tersedia.");
+      return false;
+    }
+  }
+
+  function renderProducts() {
+    list.replaceChildren();
+
+    if (products.length === 0) {
+      const empty = document.createElement("p");
+      empty.className = "pf-empty";
+      empty.textContent = "Belum ada produk. Silakan tambahkan produk pertama.";
+      list.appendChild(empty);
+      return;
+    }
+
+    products.forEach(function (product, index) {
+      const item = document.createElement("div");
+      item.className = "pf-item";
+
+      const info = document.createElement("div");
+
+      const name = document.createElement("strong");
+      name.textContent = product.name;
+
+      const details = document.createElement("small");
+      details.textContent =
+        product.category + " • " +
+        new Intl.NumberFormat("id-ID", {
+          style: "currency",
+          currency: "IDR",
+          maximumFractionDigits: 0
+        }).format(product.price) +
+        " • " + product.status;
+
+      info.appendChild(name);
+      info.appendChild(details);
+
+      const remove = document.createElement("button");
+      remove.type = "button";
+      remove.className = "pf-delete";
+      remove.textContent = "Hapus";
+      remove.dataset.index = index;
+
+      item.appendChild(info);
+      item.appendChild(remove);
+      list.appendChild(item);
+    });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    const name = document.getElementById("pf-name").value.trim();
+    const category = document.getElementById("pf-category").value;
+    const price = Number(document.getElementById("pf-price").value);
+    const status = document.getElementById("pf-status").value;
+
+    if (!name || !category || !Number.isFinite(price) || price < 0) {
+      alert("Mohon periksa kembali data produk.");
+      return;
+    }
+
+    products.push({
+      name: name,
+      category: category,
+      price: price,
+      status: status
+    });
+
+    if (saveProducts()) {
+      form.reset();
+      renderProducts();
+      alert("Produk berhasil ditambahkan!");
+    } else {
+      products.pop();
+    }
+  });
+
+  list.addEventListener("click", function (event) {
+    const button = event.target.closest(".pf-delete");
+    if (!button) return;
+
+    const index = Number(button.dataset.index);
+    if (!Number.isInteger(index) || index < 0 || index >= products.length) return;
+
+    if (confirm("Yakin ingin menghapus produk ini?")) {
+      const removed = products.splice(index, 1);
+      if (!saveProducts()) {
+        products.splice(index, 0, removed[0]);
+      }
+      renderProducts();
+    }
+  });
+
+  renderProducts();
+})();
+</script>
+
 </body>
 </html>
