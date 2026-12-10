@@ -1,0 +1,150 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIBCC Global | AI Business Control Center</title>
+<meta name="description" content="AIBCC Global - pusat kendali bisnis digital, produk kreatif, dan solusi berbasis AI.">
+<style>
+:root{--bg:#08111f;--panel:#111e31;--panel2:#172840;--text:#f4f7fc;--muted:#a9b7ca;--blue:#55a7ff;--cyan:#48e0d0;--line:#263a54}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,sans-serif;line-height:1.6}
+a{color:inherit;text-decoration:none}button{cursor:pointer;font:inherit}
+header{position:sticky;top:0;z-index:5;background:#08111fee;border-bottom:1px solid var(--line);backdrop-filter:blur(12px)}
+.nav{max-width:1120px;margin:auto;padding:14px 22px;display:flex;align-items:center;justify-content:space-between;gap:18px}
+.logo{font-weight:800;font-size:20px;letter-spacing:.5px}.logo span{color:var(--cyan)}
+nav{display:flex;gap:20px;align-items:center;flex-wrap:wrap}nav a{font-size:14px;color:var(--muted)}
+nav a:hover{color:var(--cyan)}
+.btn{display:inline-block;border:0;border-radius:10px;padding:11px 17px;background:linear-gradient(120deg,var(--blue),var(--cyan));color:#061321;font-weight:800}
+.btn.secondary{background:var(--panel2);color:var(--text);border:1px solid var(--line)}
+.wrap{max-width:1120px;margin:auto;padding:0 22px}
+.hero{padding:90px 0 75px;background:radial-gradient(ellipse at 80% 20%,#164b7066,transparent 45%)}
+.eyebrow{color:var(--cyan);font-weight:700;letter-spacing:2px;font-size:12px}
+h1{font-size:clamp(38px,6vw,66px);line-height:1.08;max-width:800px;margin:18px 0}
+h1 span{color:var(--cyan)}.lead{color:var(--muted);font-size:18px;max-width:650px}
+.actions{display:flex;gap:12px;flex-wrap:wrap;margin-top:28px}
+section{padding:65px 0}.section-title{font-size:32px;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 28px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:17px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:23px}
+.card h3{margin:8px 0}.card p{color:var(--muted);margin:0}
+.symbol{font-size:27px}.tag{display:inline-block;color:var(--cyan);font-size:12px;font-weight:bold}
+.about{display:grid;grid-template-columns:1.2fr .8fr;gap:25px;align-items:center}
+.highlight{background:linear-gradient(145deg,#153b57,#12243b);border:1px solid #2c5974;border-radius:20px;padding:28px}
+.stats{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:20px}
+.stat{background:#ffffff0c;border-radius:12px;padding:14px}.stat strong{display:block;font-size:23px;color:var(--cyan)}
+.dashboard{background:#0b1728;border:1px solid var(--line);border-radius:18px;padding:22px}
+.dash-top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+.dash-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:18px 0}
+.metric{background:var(--panel2);padding:15px;border-radius:12px}.metric strong{display:block;font-size:25px;color:var(--cyan)}
+input,select{background:#0a1627;color:var(--text);border:1px solid var(--line);border-radius:9px;padding:11px;width:100%;margin:5px 0 12px}
+.task{padding:12px 0;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:12px}
+.small{font-size:12px;color:var(--muted)}.notice{border:1px solid #806c32;background:#3b3015;color:#f7df9b;border-radius:10px;padding:12px;font-size:13px;margin-top:16px}
+footer{border-top:1px solid var(--line);padding:28px 0;color:var(--muted);font-size:13px}
+@media(max-width:700px){nav{gap:10px}nav a{font-size:12px}.about{grid-template-columns:1fr}.dash-grid{grid-template-columns:1fr 1fr}.hero{padding-top:60px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="nav">
+  <a class="logo" href="#home">AIBCC <span>GLOBAL</span></a>
+  <nav>
+   <a href="#home">Beranda</a><a href="#layanan">Layanan</a><a href="#produk">Produk</a><a href="#tentang">Tentang</a><a href="#dashboard">Dashboard</a>
+  </nav>
+ </div>
+</header>
+
+<main>
+<section class="hero" id="home">
+ <div class="wrap">
+  <div class="eyebrow">AI BUSINESS CONTROL CENTER</div>
+  <h1>Membangun bisnis digital yang <span>lebih cerdas.</span></h1>
+  <p class="lead">AIBCC Global mengembangkan ekosistem bisnis digital melalui kreativitas, teknologi, produk digital, dan pemanfaatan kecerdasan buatan.</p>
+  <div class="actions"><a class="btn" href="#produk">Jelajahi Produk</a><a class="btn secondary" href="#tentang">Kenali Perusahaan</a></div>
+ </div>
+</section>
+
+<section id="layanan">
+ <div class="wrap">
+  <h2 class="section-title">Layanan Kami</h2><p class="sub">Solusi digital untuk membantu ide berkembang menjadi peluang bisnis.</p>
+  <div class="grid">
+   <article class="card"><div class="symbol">🤖</div><h3>Solusi AI</h3><p>Perencanaan dan pemanfaatan AI untuk mendukung aktivitas bisnis.</p></article>
+   <article class="card"><div class="symbol">🎨</div><h3>Kreatif Digital</h3><p>Desain visual, materi promosi, dan aset kreatif digital.</p></article>
+   <article class="card"><div class="symbol">📚</div><h3>Produk Edukasi</h3><p>Modul, LKPD, bahan ajar, dan perangkat pembelajaran digital.</p></article>
+   <article class="card"><div class="symbol">📈</div><h3>Pemasaran Digital</h3><p>Konten, strategi pemasaran, dan pengembangan kehadiran online.</p></article>
+  </div>
+ </div>
+</section>
+
+<section id="produk">
+ <div class="wrap">
+  <h2 class="section-title">Produk Digital</h2><p class="sub">Katalog awal AIBCC Global. Produk akan ditambahkan secara bertahap.</p>
+  <div class="grid">
+   <article class="card"><span class="tag">PENDIDIKAN</span><h3>Perangkat Pembelajaran</h3><p>LKPD, modul ajar, rubrik penilaian, dan materi pembelajaran.</p></article>
+   <article class="card"><span class="tag">DESAIN</span><h3>Template Kreatif</h3><p>Template poster, presentasi, dan konten media sosial.</p></article>
+   <article class="card"><span class="tag">DIGITAL ASSET</span><h3>Ilustrasi dan Stiker</h3><p>Aset visual digital untuk kebutuhan kreatif dan komersial.</p></article>
+  </div>
+ </div>
+</section>
+
+<section id="tentang">
+ <div class="wrap about">
+  <div><div class="eyebrow">TENTANG KAMI</div><h2 class="section-title">Ide besar. Eksekusi cerdas.</h2>
+   <p class="sub">AIBCC Global adalah proyek pengembangan bisnis digital yang berfokus pada produk kreatif, pendidikan, layanan digital, dan teknologi AI.</p>
+   <p class="sub">Visi kami adalah membangun ekosistem bisnis yang produktif, terukur, dan semakin otomatis dengan tetap menempatkan manusia sebagai pengambil keputusan.</p>
+  </div>
+  <div class="highlight"><div class="eyebrow">OUR DIRECTION</div><h2>Human-led.<br>AI-powered.</h2><p>Manusia menetapkan arah dan menyetujui keputusan penting. Teknologi membantu mempercepat proses kerja.</p>
+   <div class="stats"><div class="stat"><strong>01</strong><span class="small">Visi bisnis</span></div><div class="stat"><strong>AI</strong><span class="small">Teknologi pendukung</span></div></div>
+  </div>
+ </div>
+</section>
+
+<section id="dashboard">
+ <div class="wrap">
+  <div class="dash-top"><div><div class="eyebrow">OWNER CONTROL CENTER</div><h2 class="section-title">Dashboard Pemilik</h2><p class="sub">Pusat pencatatan dan pemantauan aktivitas bisnis.</p></div><span class="tag">MODE DEMO LOKAL</span></div>
+  <div class="dashboard">
+   <div class="dash-grid">
+    <div class="metric"><span class="small">Total Produk</span><strong id="productCount">3</strong></div>
+    <div class="metric"><span class="small">Total Tugas</span><strong id="taskCount">0</strong></div>
+    <div class="metric"><span class="small">Tugas Selesai</span><strong id="doneCount">0</strong></div>
+   </div>
+   <h3>Tambah tugas bisnis</h3>
+   <form id="taskForm"><label for="taskInput">Nama tugas</label><input id="taskInput" placeholder="Contoh: Membuat produk LKPD IPA" required><button class="btn" type="submit">Tambah Tugas</button></form>
+   <h3>Daftar tugas</h3><div id="taskList"><p class="small">Belum ada tugas. Tambahkan tugas pertama Anda.</p></div>
+   <div class="notice">Catatan: Dashboard ini masih berupa demo lokal. Data disimpan di browser perangkat ini. Belum ada login, database online, karyawan AI aktif, pembayaran, atau publikasi otomatis.</div>
+  </div>
+ </div>
+</section>
+</main>
+
+<footer><div class="wrap">© <span id="year"></span> AIBCC Global. All rights reserved.</div></footer>
+
+<script>
+const storageKey="aibcc_global_tasks";
+let tasks=JSON.parse(localStorage.getItem(storageKey)||"[]");
+const list=document.getElementById("taskList");
+function render(){
+ document.getElementById("taskCount").textContent=tasks.length;
+ document.getElementById("doneCount").textContent=tasks.filter(t=>t.done).length;
+ if(!tasks.length){list.innerHTML='<p class="small">Belum ada tugas. Tambahkan tugas pertama Anda.</p>';return;}
+ list.innerHTML="";
+ tasks.forEach((task,index)=>{
+  const row=document.createElement("div");row.className="task";
+  const label=document.createElement("span");label.textContent=(task.done?"✓ ":"○ ")+task.name;label.style.color=task.done?"#48e0d0":"#f4f7fc";
+  const actions=document.createElement("span");
+  const done=document.createElement("button");done.className="btn secondary";done.textContent=task.done?"Batal":"Selesai";done.style.padding="5px 9px";done.style.marginRight="5px";
+  done.onclick=()=>{tasks[index].done=!tasks[index].done;save();};
+  const del=document.createElement("button");del.className="btn secondary";del.textContent="Hapus";del.style.padding="5px 9px";del.onclick=()=>{tasks.splice(index,1);save();};
+  actions.append(done,del);row.append(label,actions);list.append(row);
+ });
+}
+function save(){localStorage.setItem(storageKey,JSON.stringify(tasks));render();}
+document.getElementById("taskForm").addEventListener("submit",e=>{
+ e.preventDefault();const input=document.getElementById("taskInput");
+ tasks.push({name:input.value.trim(),done:false});
+ input.value="";save();
+});
+document.getElementById("year").textContent=new Date().getFullYear();
+render();
+</script>
+</body>
+</html>
