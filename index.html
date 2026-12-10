@@ -1105,5 +1105,230 @@ renderTasks();
 })();
 </script>
 
+<style>
+#finance-center {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 30px 20px;
+  border-radius: 16px;
+  background: #101b32;
+  color: white;
+}
+#finance-center .fc-summary {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+#finance-center .fc-card {
+  background: #203251;
+  padding: 18px;
+  border-radius: 10px;
+  border: 1px solid #3b4d6b;
+}
+#finance-center .fc-card small {
+  color: #c1cce0;
+}
+#finance-center .fc-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+#finance-center input,
+#finance-center select {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #65738d;
+  background: white;
+  color: #172033;
+}
+#finance-center button {
+  padding: 12px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #8064f5;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#finance-center .fc-item {
+  padding: 15px;
+  margin-top: 12px;
+  border-radius: 10px;
+  background: #203251;
+  border: 1px solid #3b4d6b;
+}
+#finance-center .fc-item small {
+  display: block;
+  color: #c1cce0;
+  margin-top: 6px;
+}
+#finance-center .fc-delete {
+  background: #d94b59;
+  margin-top: 10px;
+}
+</style>
+
+<section id="finance-center">
+  <h2>💰 Finance Center</h2>
+  <p>Pusat pencatatan dan pemantauan keuangan AIBCC Global.</p>
+
+  <div class="fc-summary">
+    <div class="fc-card">
+      <small>Total Pemasukan</small>
+      <h2 id="fc-income">Rp0</h2>
+    </div>
+    <div class="fc-card">
+      <small>Total Pengeluaran</small>
+      <h2 id="fc-expense">Rp0</h2>
+    </div>
+    <div class="fc-card">
+      <small>Saldo Bersih</small>
+      <h2 id="fc-profit">Rp0</h2>
+    </div>
+  </div>
+
+  <form class="fc-form" id="fc-form">
+    <input id="fc-description"
+      placeholder="Keterangan transaksi" required>
+
+    <input id="fc-amount" type="number"
+      min="1" placeholder="Nominal (Rp)" required>
+
+    <select id="fc-type">
+      <option value="income">Pemasukan</option>
+      <option value="expense">Pengeluaran</option>
+    </select>
+
+    <button type="submit">+ Simpan Transaksi</button>
+  </form>
+
+  <h3>📊 Riwayat Transaksi</h3>
+  <div id="fc-list"></div>
+</section>
+
+<script>
+(function () {
+  const key = "aibcc_finance_center_v1";
+  const form = document.getElementById("fc-form");
+  const list = document.getElementById("fc-list");
+  if (!form || !list) return;
+
+  let transactions = [];
+
+  try {
+    transactions = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(transactions)) transactions = [];
+  } catch (error) {
+    transactions = [];
+  }
+
+  function rupiah(value) {
+    return new Intl.NumberFormat("id-ID", {
+      style: "currency",
+      currency: "IDR",
+      maximumFractionDigits: 0
+    }).format(value);
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(transactions));
+      return true;
+    } catch (error) {
+      alert("Penyimpanan browser tidak tersedia.");
+      return false;
+    }
+  }
+
+  function render() {
+    list.replaceChildren();
+
+    const income = transactions
+      .filter(item => item.type === "income")
+      .reduce((sum, item) => sum + item.amount, 0);
+
+    const expense = transactions
+      .filter(item => item.type === "expense")
+      .reduce((sum, item) => sum + item.amount, 0);
+
+    document.getElementById("fc-income").textContent = rupiah(income);
+    document.getElementById("fc-expense").textContent = rupiah(expense);
+    document.getElementById("fc-profit").textContent = rupiah(income - expense);
+
+    if (!transactions.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Belum ada transaksi keuangan.";
+      list.appendChild(empty);
+      return;
+    }
+
+    transactions.forEach(function (item, index) {
+      const card = document.createElement("div");
+      card.className = "fc-item";
+
+      const title = document.createElement("strong");
+      title.textContent = item.description;
+
+      const detail = document.createElement("small");
+      detail.textContent =
+        (item.type === "income" ? "Pemasukan" : "Pengeluaran") +
+        " • " + rupiah(item.amount);
+
+      const remove = document.createElement("button");
+      remove.className = "fc-delete";
+      remove.type = "button";
+      remove.textContent = "Hapus";
+      remove.dataset.index = index;
+
+      card.append(title, detail, remove);
+      list.appendChild(card);
+    });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    const description = document.getElementById("fc-description").value.trim();
+    const amount = Number(document.getElementById("fc-amount").value);
+    const type = document.getElementById("fc-type").value;
+
+    if (!description || !Number.isFinite(amount) || amount <= 0) {
+      alert("Periksa kembali data transaksi.");
+      return;
+    }
+
+    transactions.push({ description, amount, type });
+
+    if (save()) {
+      form.reset();
+      render();
+      alert("Transaksi berhasil disimpan!");
+    } else {
+      transactions.pop();
+    }
+  });
+
+  list.addEventListener("click", function (event) {
+    const button = event.target.closest(".fc-delete");
+    if (!button) return;
+
+    const index = Number(button.dataset.index);
+    if (!Number.isInteger(index) || index < 0 || index >= transactions.length) return;
+
+    if (confirm("Hapus transaksi ini?")) {
+      const removed = transactions.splice(index, 1);
+      if (!save()) transactions.splice(index, 0, removed[0]);
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+
 </body>
 </html>
