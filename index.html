@@ -709,5 +709,198 @@ renderTasks();
 })();
 </script>
 
+<style>
+#marketing-center {
+  max-width: 1100px;
+  margin: 30px auto;
+  padding: 30px 20px;
+  border-radius: 16px;
+  background: #14213b;
+  color: white;
+}
+#marketing-center h2 { margin-bottom: 8px; }
+#marketing-center p { color: #c1cce0; }
+#marketing-center .mc-form {
+  display: grid;
+  grid-template-columns: repeat(auto-fit,minmax(180px,1fr));
+  gap: 12px;
+  margin: 22px 0;
+}
+#marketing-center input,
+#marketing-center select,
+#marketing-center textarea {
+  box-sizing: border-box;
+  width: 100%;
+  padding: 12px;
+  border-radius: 8px;
+  border: 1px solid #65738d;
+  background: white;
+  color: #172033;
+}
+#marketing-center textarea {
+  min-height: 90px;
+  grid-column: 1 / -1;
+}
+#marketing-center button {
+  border: 0;
+  border-radius: 8px;
+  padding: 12px 18px;
+  background: #8064f5;
+  color: white;
+  font-weight: bold;
+  cursor: pointer;
+}
+#marketing-center .mc-item {
+  padding: 16px;
+  background: #203251;
+  border: 1px solid #3b4d6b;
+  border-radius: 10px;
+  margin-top: 12px;
+}
+#marketing-center .mc-item small {
+  display: block;
+  color: #c1cce0;
+  margin-top: 7px;
+}
+#marketing-center .mc-delete {
+  background: #d94b59;
+  margin-top: 12px;
+}
+</style>
+
+<section id="marketing-center">
+  <h2>📣 Marketing Center</h2>
+  <p>Pusat perencanaan dan pengelolaan promosi AIBCC Global.</p>
+
+  <form class="mc-form" id="mc-form">
+    <input id="mc-title" placeholder="Judul konten atau promosi" required>
+
+    <select id="mc-platform" required>
+      <option value="">Pilih platform</option>
+      <option>Facebook</option>
+      <option>Instagram</option>
+      <option>TikTok</option>
+      <option>YouTube</option>
+      <option>WhatsApp</option>
+      <option>Website</option>
+    </select>
+
+    <select id="mc-status">
+      <option>Ide Konten</option>
+      <option>Sedang Dibuat</option>
+      <option>Siap Dipublikasikan</option>
+      <option>Sudah Dipublikasikan</option>
+    </select>
+
+    <textarea id="mc-caption"
+      placeholder="Tuliskan caption atau isi promosi..."></textarea>
+
+    <button type="submit">+ Simpan Rencana Konten</button>
+  </form>
+
+  <h3>📋 Daftar Rencana Pemasaran</h3>
+  <div id="mc-list">Memuat...</div>
+</section>
+
+<script>
+(function () {
+  const key = "aibcc_marketing_center_v1";
+  const form = document.getElementById("mc-form");
+  const list = document.getElementById("mc-list");
+  if (!form || !list) return;
+
+  let campaigns = [];
+  try {
+    campaigns = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!Array.isArray(campaigns)) campaigns = [];
+  } catch (error) {
+    campaigns = [];
+  }
+
+  function save() {
+    try {
+      localStorage.setItem(key, JSON.stringify(campaigns));
+      return true;
+    } catch (error) {
+      alert("Penyimpanan browser tidak tersedia.");
+      return false;
+    }
+  }
+
+  function render() {
+    list.replaceChildren();
+
+    if (!campaigns.length) {
+      const empty = document.createElement("p");
+      empty.textContent = "Belum ada rencana pemasaran.";
+      list.appendChild(empty);
+      return;
+    }
+
+    campaigns.forEach(function (campaign, index) {
+      const card = document.createElement("div");
+      card.className = "mc-item";
+
+      const title = document.createElement("strong");
+      title.textContent = campaign.title;
+
+      const detail = document.createElement("small");
+      detail.textContent = campaign.platform + " • " + campaign.status;
+
+      const caption = document.createElement("p");
+      caption.textContent = campaign.caption || "Belum ada caption.";
+
+      const remove = document.createElement("button");
+      remove.className = "mc-delete";
+      remove.type = "button";
+      remove.textContent = "Hapus";
+      remove.dataset.index = index;
+
+      card.append(title, detail, caption, remove);
+      list.appendChild(card);
+    });
+  }
+
+  form.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    const campaign = {
+      title: document.getElementById("mc-title").value.trim(),
+      platform: document.getElementById("mc-platform").value,
+      status: document.getElementById("mc-status").value,
+      caption: document.getElementById("mc-caption").value.trim()
+    };
+
+    if (!campaign.title || !campaign.platform) return;
+
+    campaigns.push(campaign);
+
+    if (save()) {
+      form.reset();
+      render();
+      alert("Rencana pemasaran berhasil disimpan!");
+    } else {
+      campaigns.pop();
+    }
+  });
+
+  list.addEventListener("click", function (event) {
+    const button = event.target.closest(".mc-delete");
+    if (!button) return;
+
+    const index = Number(button.dataset.index);
+    if (!Number.isInteger(index) || index < 0 || index >= campaigns.length) return;
+
+    if (confirm("Hapus rencana pemasaran ini?")) {
+      const removed = campaigns.splice(index, 1);
+      if (!save()) campaigns.splice(index, 0, removed[0]);
+      render();
+    }
+  });
+
+  render();
+})();
+</script>
+
 </body>
 </html>
