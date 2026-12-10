@@ -185,6 +185,65 @@ footer strong{color:white}
 </section>
 
 
+<section id="operations" class="dashboard">
+  <div class="section-title">
+    <h2>Business Operations Center</h2>
+    <p>Pusat pengelolaan operasional AIBCC Global.</p>
+  </div>
+
+  <div class="cards">
+    <div class="card">
+      <h3>📦 Product Factory</h3>
+      <form id="productForm">
+        <input id="productName" required placeholder="Nama produk"
+          style="width:100%;padding:12px;margin:10px 0">
+        <input id="productPrice" type="number" min="0" required placeholder="Harga produk (Rp)"
+          style="width:100%;padding:12px;margin-bottom:10px">
+        <button class="btn">Simpan Produk</button>
+      </form>
+      <div id="productList"></div>
+    </div>
+
+    <div class="card">
+      <h3>📣 Marketing Center</h3>
+      <form id="marketingForm">
+        <input id="campaignName" required placeholder="Nama kampanye"
+          style="width:100%;padding:12px;margin:10px 0">
+        <textarea id="campaignContent" required placeholder="Rencana promosi"
+          style="width:100%;padding:12px;min-height:90px"></textarea>
+        <button class="btn">Simpan Rencana</button>
+      </form>
+      <div id="marketingList"></div>
+    </div>
+
+    <div class="card">
+      <h3>💰 Finance Center</h3>
+      <form id="financeForm">
+        <select id="financeType" style="width:100%;padding:12px;margin:10px 0">
+          <option value="income">Pemasukan</option>
+          <option value="expense">Pengeluaran</option>
+        </select>
+        <input id="financeDesc" required placeholder="Keterangan"
+          style="width:100%;padding:12px;margin-bottom:10px">
+        <input id="financeAmount" type="number" min="1" required placeholder="Jumlah Rupiah"
+          style="width:100%;padding:12px">
+        <button class="btn">Catat Transaksi</button>
+      </form>
+      <div id="financeSummary"></div>
+      <div id="financeList"></div>
+    </div>
+
+    <div class="card">
+      <h3>🗄️ Backup Center</h3>
+      <p>Simpan cadangan data operasional di perangkat Anda.</p>
+      <button class="btn" type="button" id="exportBackup">Unduh Backup JSON</button>
+      <p style="margin-top:15px">Pulihkan dari file backup:</p>
+      <input type="file" id="importBackup" accept=".json,application/json">
+      <p id="backupMessage"></p>
+    </div>
+  </div>
+</section>
+
 <section class="cta">
  <h2>Mari Bangun Masa Depan Bersama</h2>
  <p>AIBCC Global — AI for a Better Future.</p>
@@ -270,6 +329,155 @@ function deleteTask(i) {
  tasks.splice(i,1);
  saveTasks();
 }
+
+// DATA OPERASIONAL AIBCC GLOBAL
+let products = JSON.parse(localStorage.getItem("aibcc_products") || "[]");
+let campaigns = JSON.parse(localStorage.getItem("aibcc_campaigns") || "[]");
+let finances = JSON.parse(localStorage.getItem("aibcc_finances") || "[]");
+
+const rupiah = n => "Rp " + Number(n).toLocaleString("id-ID");
+
+const safe = s => String(s).replace(/[&<>"']/g, c => ({
+ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+}[c]));
+
+function saveOperations() {
+ localStorage.setItem("aibcc_products",JSON.stringify(products));
+ localStorage.setItem("aibcc_campaigns",JSON.stringify(campaigns));
+ localStorage.setItem("aibcc_finances",JSON.stringify(finances));
+ renderOperations();
+}
+
+// PRODUK DIGITAL
+document.getElementById("productForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ products.push({
+  name:document.getElementById("productName").value,
+  price:Number(document.getElementById("productPrice").value)
+ });
+ e.target.reset();
+ saveOperations();
+});
+
+function deleteProduct(i){
+ products.splice(i,1);
+ saveOperations();
+}
+
+// PEMASARAN
+document.getElementById("marketingForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ campaigns.push({
+  name:document.getElementById("campaignName").value,
+  content:document.getElementById("campaignContent").value
+ });
+ e.target.reset();
+ saveOperations();
+});
+
+function deleteCampaign(i){
+ campaigns.splice(i,1);
+ saveOperations();
+}
+
+// KEUANGAN
+document.getElementById("financeForm").addEventListener("submit",e=>{
+ e.preventDefault();
+ finances.push({
+  type:document.getElementById("financeType").value,
+  desc:document.getElementById("financeDesc").value,
+  amount:Number(document.getElementById("financeAmount").value)
+ });
+ e.target.reset();
+ saveOperations();
+});
+
+function deleteFinance(i){
+ finances.splice(i,1);
+ saveOperations();
+}
+
+// TAMPILKAN DATA
+function renderOperations(){
+ document.getElementById("productList").innerHTML =
+ products.map((p,i)=>`
+ <p style="padding:8px;border-bottom:1px solid #ddd">
+ ${safe(p.name)} — ${rupiah(p.price)}
+ <button type="button" onclick="deleteProduct(${i})">Hapus</button>
+ </p>`).join("") || "<p>Belum ada produk.</p>";
+
+ document.getElementById("marketingList").innerHTML =
+ campaigns.map((c,i)=>`
+ <p style="padding:8px;border-bottom:1px solid #ddd">
+ <b>${safe(c.name)}</b><br>${safe(c.content)}
+ <button type="button" onclick="deleteCampaign(${i})">Hapus</button>
+ </p>`).join("") || "<p>Belum ada kampanye.</p>";
+
+ const income = finances.filter(x=>x.type==="income")
+  .reduce((s,x)=>s+x.amount,0);
+ const expense = finances.filter(x=>x.type==="expense")
+  .reduce((s,x)=>s+x.amount,0);
+
+ document.getElementById("financeSummary").innerHTML =
+ `<p>Pemasukan: <b>${rupiah(income)}</b></p>
+ <p>Pengeluaran: <b>${rupiah(expense)}</b></p>
+ <p>Saldo: <b>${rupiah(income-expense)}</b></p>`;
+
+ document.getElementById("financeList").innerHTML =
+ finances.map((f,i)=>`
+ <p style="padding:8px;border-bottom:1px solid #ddd">
+ ${safe(f.desc)} — ${rupiah(f.amount)}
+ <button type="button" onclick="deleteFinance(${i})">Hapus</button>
+ </p>`).join("");
+}
+
+// BACKUP DATA
+document.getElementById("exportBackup").addEventListener("click",()=>{
+ const data = {
+  tasks,products,campaigns,finances,
+  backupDate:new Date().toISOString()
+ };
+ const blob = new Blob([JSON.stringify(data,null,2)],{
+  type:"application/json"
+ });
+ const url = URL.createObjectURL(blob);
+ const a = document.createElement("a");
+ a.href = url;
+ a.download = "AIBCC-Global-Backup.json";
+ a.click();
+ URL.revokeObjectURL(url);
+});
+
+document.getElementById("importBackup").addEventListener("change",async e=>{
+ const file=e.target.files[0];
+ if(!file)return;
+
+ try{
+  const data=JSON.parse(await file.text());
+  if(!data || !Array.isArray(data.tasks) ||
+     !Array.isArray(data.products) ||
+     !Array.isArray(data.campaigns) ||
+     !Array.isArray(data.finances)){
+   throw new Error("Format backup tidak sesuai");
+  }
+
+  if(!confirm("Pulihkan backup? Data operasional saat ini akan diganti."))return;
+
+  tasks=data.tasks;
+  products=data.products;
+  campaigns=data.campaigns;
+  finances=data.finances;
+
+  saveTasks();
+  saveOperations();
+  document.getElementById("backupMessage").textContent="Backup berhasil dipulihkan.";
+ }catch(err){
+  document.getElementById("backupMessage").textContent="File backup tidak valid.";
+ }
+ e.target.value="";
+});
+
+renderOperations();
 
 renderTasks();
 </script>
