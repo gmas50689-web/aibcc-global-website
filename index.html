@@ -314,7 +314,7 @@ footer strong{color:white}
     } catch(error) { showError(error); }
   }
   function renderTasks() {
-    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(t.status)+'</b></p><button type="button" data-task-approve="'+safe(t.id)+'">Setujui</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
+    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(t.status)+'</b></p>'+(t.result ? '<div style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:8px;margin:10px 0">'+safe(t.result)+'</div>' : '')+'<button type="button" data-task-approve="'+safe(t.id)+'" '+(["Diproses","Selesai"].includes(t.status)?"disabled":"")+'>Jalankan AI</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
     el("taskCount").textContent = tasks.length+" Tugas";
     el("approvalCount").textContent = tasks.filter(t => ["Menunggu","pending"].includes(t.status)).length+" Tugas";
   }
@@ -335,7 +335,13 @@ footer strong{color:white}
   });
   el("taskList").addEventListener("click",async e=>{
     const approve=e.target.closest("[data-task-approve]"), remove=e.target.closest("[data-task-delete]");
-    if(approve){const {error}=await db().from("ai_tasks").update({status:"Disetujui",updated_at:new Date().toISOString()}).eq("id",approve.dataset.taskApprove).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();}
+    if(approve){
+      approve.disabled=true;
+      approve.textContent="Memproses...";
+      const {error}=await db().functions.invoke("ai-agent",{body:{task_id:approve.dataset.taskApprove}});
+      if(error){showError(error);approve.disabled=false;approve.textContent="Coba Jalankan Lagi";return;}
+      await loadAll();
+    }
     if(remove){const {error}=await db().from("ai_tasks").delete().eq("id",remove.dataset.taskDelete).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();}
   });
   el("productForm").addEventListener("submit",async e=>{
