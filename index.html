@@ -654,7 +654,7 @@ footer strong{color:white}
     const destinationId=el("withdrawalDestination").value;
     const income=finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense=finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
-    const reserved=withdrawalRequests.filter(w=>["pending","approved","processing","paid"].includes(w.status)).reduce((n,w)=>n+Number(w.amount),0);
+    const reserved=withdrawalRequests.filter(w=>["pending","approved","processing"].includes(w.status)).reduce((n,w)=>n+Number(w.amount),0);
     const available=Math.max(0,income-expense-reserved);
     const status=el("withdrawalStatus");
     if(!destinationId || !payoutDestinations.some(d=>d.id===destinationId)) { status.textContent="Pilih tujuan pencairan yang valid."; return; }
