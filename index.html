@@ -357,11 +357,34 @@ footer strong{color:white}
   el("taskList").addEventListener("click",async e=>{
     const approve=e.target.closest("[data-task-approve]"), remove=e.target.closest("[data-task-delete]");
     if(approve){
+      const taskId=approve.dataset.taskApprove;
+      const card=approve.closest("div");
+      let feedback=card.querySelector("[data-task-feedback]");
+      if(!feedback){feedback=document.createElement("p");feedback.dataset.taskFeedback="true";feedback.style.cssText="margin:10px 0;padding:10px;border-radius:8px;background:#fff4d7;color:#70551c;white-space:pre-wrap;overflow-wrap:anywhere";card.insertBefore(feedback,approve);}
       approve.disabled=true;
       approve.textContent="Memproses...";
-      const {error}=await db().functions.invoke("ai-agent",{body:{task_id:approve.dataset.taskApprove}});
-      if(error){showError(error);approve.disabled=false;approve.textContent="Coba Jalankan Lagi";return;}
-      await loadAll();
+      feedback.textContent="Menghubungkan ke AI Agent AIBCC Global...";
+      feedback.style.background="#eaf2ff";feedback.style.color="#174a8b";
+      try{
+        const {data,error}=await db().functions.invoke("ai-agent",{body:{task_id:taskId}});
+        if(error){
+          let detail=error.message||"Pemanggilan AI Agent gagal.";
+          try{if(error.context && typeof error.context.json==="function"){const body=await error.context.json();if(body?.error)detail=body.error;}}catch(_){}
+          throw new Error(detail);
+        }
+        if(data?.error) throw new Error(data.error);
+        if(!data?.success) throw new Error("AI Agent tidak mengonfirmasi keberhasilan. Periksa kembali status tugas.");
+        feedback.textContent="AI berhasil memproses tugas. Memuat hasil...";
+        feedback.style.background="#e7f7ed";feedback.style.color="#176b3a";
+        await loadAll();
+      }catch(error){
+        console.error("AIBCC AI Agent:",error);
+        feedback.textContent="AI gagal dijalankan: "+(error.message||String(error))+"\nSilakan kirimkan pesan ini kepada pengelola.";
+        feedback.style.background="#fff0f0";feedback.style.color="#b42335";
+        approve.disabled=false;
+        approve.textContent="Coba Jalankan Lagi";
+      }
+      return;
     }
     if(remove){const {error}=await db().from("ai_tasks").delete().eq("id",remove.dataset.taskDelete).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();}
   });
