@@ -366,7 +366,7 @@ footer strong{color:white}
       feedback.textContent="Menghubungkan ke AI Agent AIBCC Global...";
       feedback.style.background="#eaf2ff";feedback.style.color="#174a8b";
       try{
-        const {data,error}=await db().functions.invoke("ai-agent",{body:{task_id:taskId}});
+        const {data,error}=await db().functions.invoke("super-endpoint",{body:{task_id:taskId}});
         if(error){
           let detail=error.message||"Pemanggilan AI Agent gagal.";
           try{if(error.context && typeof error.context.json==="function"){const body=await error.context.json();if(body?.error)detail=body.error;}}catch(_){}
