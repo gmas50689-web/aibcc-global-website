@@ -295,13 +295,15 @@ footer strong{color:white}
     if(!db() || !ownerId) return;
     try {
       const results = await Promise.all([
-        loadRows("ai_agents","agent_key"),
+        db().from("ai_agents").select("*").order("agent_key"),
         loadRows("ai_tasks"),
         loadRows("business_products"),
         loadRows("marketing_campaigns"),
         loadRows("finance_transactions")
       ]);
-      const [agents, taskRows, productRows, campaignRows, financeRows] = results;
+      const [agentResult, taskRows, productRows, campaignRows, financeRows] = results;
+      if(agentResult.error) throw agentResult.error;
+      const agents = agentResult.data || [];
       tasks = taskRows; products = productRows; campaigns = campaignRows; finances = financeRows;
       el("aiTeam").innerHTML = agents.map(a => '<p style="padding:10px;border-bottom:1px solid #eee">🤖 '+safe(a.name)+' — <b>'+safe(a.status)+'</b></p>').join("") || "<p>Belum ada agent.</p>";
       const select = el("taskAgent");
