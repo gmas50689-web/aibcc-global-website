@@ -315,9 +315,9 @@ footer strong{color:white}
     } catch(error) { showError(error); }
   }
   function renderTasks() {
-    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(t.status)+'</b></p>'+(t.result ? '<div style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:8px;margin:10px 0">'+safe(t.result)+'</div>' : '')+'<button type="button" data-task-approve="'+safe(t.id)+'" '+(["Diproses","Selesai"].includes(t.status)?"disabled":"")+'>Jalankan AI</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
+    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(t.status)+'</b></p>'+(t.result ? '<div style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:8px;margin:10px 0">'+safe(t.result)+'</div>' : '')+'<button type="button" data-task-approve="'+safe(t.id)+'" '+(["in_progress","review","approved"].includes(t.status)?"disabled":"")+'>Jalankan AI</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
     el("taskCount").textContent = tasks.length+" Tugas";
-    el("approvalCount").textContent = tasks.filter(t => ["Menunggu","pending"].includes(t.status)).length+" Tugas";
+    el("approvalCount").textContent = tasks.filter(t => t.status === "pending").length+" Tugas";
   }
   function renderOperations() {
     el("productList").innerHTML = products.map(p => '<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(p.name)+' — '+rupiah(p.price)+' <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></p>').join("") || "<p>Belum ada produk.</p>";
@@ -340,7 +340,7 @@ footer strong{color:white}
     button.disabled=true; button.textContent="Menyimpan...";
     try{
       const {data,error}=await db().from("ai_tasks").insert({
-        owner_id:ownerId,agent_key,title,instruction:title,status:"Menunggu"
+        owner_id:ownerId,agent_key,title,instruction:title,status:"pending"
       }).select().single();
       if(error) throw error;
       el("taskInput").value="";
