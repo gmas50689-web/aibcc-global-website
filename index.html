@@ -249,8 +249,16 @@ footer strong{color:white}
       <form id="marketingForm">
         <input id="campaignName" required placeholder="Nama kampanye"
           style="width:100%;padding:12px;margin:10px 0">
-        <textarea id="campaignContent" required placeholder="Rencana promosi"
-          style="width:100%;padding:12px;min-height:90px"></textarea>
+        <label for="campaignChannels">Kanal tujuan (bisa pilih beberapa)</label>
+        <select id="campaignChannels" multiple size="6" style="width:100%;padding:10px;margin:8px 0">
+          <option selected>Website</option><option>Facebook</option><option>Instagram</option>
+          <option>TikTok</option><option>YouTube</option><option>WhatsApp Business</option>
+        </select>
+        <label for="campaignSchedule">Jadwal rencana publikasi (opsional)</label>
+        <input id="campaignSchedule" type="datetime-local" style="width:100%;padding:12px;margin:8px 0">
+        <textarea id="campaignContent" required placeholder="Konten / caption / rencana promosi"
+          style="width:100%;padding:12px;min-height:110px"></textarea>
+        <p style="font-size:12px;color:#64748b">Konten disimpan sebagai draf. AI belum memposting otomatis ke akun media sosial.</p>
         <button class="btn">Simpan Rencana</button>
       </form>
       <div id="marketingList"></div>
@@ -375,7 +383,7 @@ footer strong{color:white}
   }
   function renderOperations() {
     el("productList").innerHTML = products.map(p => '<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(p.name)+' — '+rupiah(p.price)+' <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></p>').join("") || "<p>Belum ada produk.</p>";
-    el("marketingList").innerHTML = campaigns.map(c => '<p style="padding:8px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><br>'+safe(c.content)+'<br><button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></p>').join("") || "<p>Belum ada kampanye.</p>";
+    el("marketingList").innerHTML = campaigns.map(c => '<div style="padding:12px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><p>Kanal: '+safe((c.target_channels||["Website"]).join(", "))+'</p><p>Status: <b>'+safe(({planned:"Draf / menunggu persetujuan",approved:"Disetujui — siap diterbitkan manual",published:"Sudah diterbitkan"})[c.status]||c.status)+'</b></p>'+(c.schedule_at?'<p>Jadwal: '+safe(new Date(c.schedule_at).toLocaleString("id-ID"))+'</p>':'')+'<div style="white-space:pre-wrap">'+safe(c.content)+'</div>'+(c.published_url?'<p><a href="'+safe(c.published_url)+'" target="_blank" rel="noopener">Lihat publikasi</a></p>':'')+(c.status==="planned"?'<button type="button" data-campaign-approve="'+safe(c.id)+'">Setujui Konten</button> ':'')+(c.status==="approved"?'<button type="button" data-campaign-publish="'+safe(c.id)+'">Catat Sudah Diposting</button> ':'')+'<button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></div>').join("") || "<p>Belum ada kampanye.</p>";
     const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
     const dashboardBalance = el("dashboardFinanceBalance");
@@ -577,8 +585,11 @@ footer strong{color:white}
   });
   el("marketingForm").addEventListener("submit",async e=>{
     e.preventDefault();if(!ownerId)return;
-    const {error}=await db().from("marketing_campaigns").insert({owner_id:ownerId,title:el("campaignName").value.trim(),content:el("campaignContent").value.trim(),status:"planned"});
-    if(error)return showError(error);e.target.reset();await loadAll();
+    const channels=Array.from(el("campaignChannels").selectedOptions).map(o=>o.value);
+    if(!channels.length)return alert("Pilih minimal satu kanal pemasaran.");
+    const rawSchedule=el("campaignSchedule").value;
+    const {error}=await db().from("marketing_campaigns").insert({owner_id:ownerId,title:el("campaignName").value.trim(),content:el("campaignContent").value.trim(),target_channels:channels,schedule_at:rawSchedule?new Date(rawSchedule).toISOString():null,status:"planned"});
+    if(error)return showError(error);e.target.reset();Array.from(el("campaignChannels").options).forEach(o=>o.selected=o.value==="Website");await loadAll();
   });
   const backupButton = el("supabaseBackupExport");
   if (backupButton) backupButton.addEventListener("click", async () => {
@@ -700,6 +711,10 @@ footer strong{color:white}
   });
 
   document.addEventListener("click",async e=>{
+    const approve=e.target.closest("[data-campaign-approve]");
+    if(approve){const {error}=await db().from("marketing_campaigns").update({status:"approved"}).eq("id",approve.getAttribute("data-campaign-approve")).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}
+    const publish=e.target.closest("[data-campaign-publish]");
+    if(publish){const url=prompt("Tempel tautan posting yang sudah diterbitkan (URL publik):");if(!url)return;if(!/^https?:\/\//i.test(url.trim()))return alert("Masukkan URL yang diawali http:// atau https://");const {error}=await db().from("marketing_campaigns").update({status:"published",published_url:url.trim()}).eq("id",publish.getAttribute("data-campaign-publish")).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}
     const mappings=[["data-product-delete","business_products"],["data-campaign-delete","marketing_campaigns"],["data-finance-delete","finance_transactions"],["data-payout-delete","payout_destinations"]];
     for(const [attr,table] of mappings){const button=e.target.closest("["+attr+"]");if(button){const {error}=await db().from(table).delete().eq("id",button.getAttribute(attr)).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}}
   });
