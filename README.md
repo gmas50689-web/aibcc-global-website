@@ -1,1 +1,106 @@
-# aibcc-global-website
+# AIBCC Global
+**AI for a Better Future** — pusat kendali operasional bisnis berbantuan AI.
+
+Website: https://gmas50689-web.github.io/aibcc-global-website/
+
+## Gambaran sistem
+AIBCC Global saat ini terdiri dari:
+- Website publik dan Owner Command Center dalam `index.html`.
+- Autentikasi Owner melalui Supabase Auth dan pemeriksaan peran pada tabel `user_roles`.
+- AI Task Center untuk membuat dan memproses tugas agen.
+- Approval Desk: keluaran AI berstatus tinjauan perlu diperiksa dan disetujui Owner.
+- AI Business Launch Workflow yang menjalankan enam tahap secara berurutan: riset pasar, rancangan produk, konten/kampanye, SEO, penjualan, dan evaluasi CEO.
+- Business Operations Center yang menyimpan data produk, kampanye, transaksi keuangan, dan pesanan melalui Supabase.
+- Ekspor cadangan JSON dari data yang didukung. Fitur ini adalah **ekspor**, bukan pemulihan/restore.
+
+## Arsitektur dan layanan
+- Frontend: HTML, CSS, dan JavaScript pada `index.html`.
+- Hosting: GitHub Pages.
+- Database dan autentikasi: Supabase.
+- Pemrosesan AI: Supabase Edge Function aktif bernama `super-endpoint`.
+- Model AI yang terakhir dikonfigurasi: `gemini-3.5-flash-lite` melalui Gemini API.
+
+Konfigurasi proyek Supabase yang dipakai aplikasi:
+- Project ref: `uaihktmdgvythgraxeir`
+- URL: `https://uaihktmdgvythgraxeir.supabase.co`
+
+Jangan pernah memasukkan Gemini API key, Supabase service-role key, password, atau token rahasia ke dalam frontend, file yang dipublikasikan, maupun commit Git. Kunci publik Supabase hanya boleh digunakan bersama kebijakan Row Level Security (RLS) yang benar.
+
+## Agen dan alur persetujuan
+Workflow peluncuran bisnis menggunakan urutan:
+1. `researcher` — riset pasar dan validasi peluang.
+2. `product` — rancangan produk dan penawaran.
+3. `content` — materi konten dan kampanye pemasaran.
+4. `seo` — optimasi SEO dan distribusi digital.
+5. `sales` — strategi penjualan dan tindak lanjut pelanggan.
+6. `ceo` — evaluasi akhir dan prioritas eksekusi.
+
+Hasil workflow disimpan untuk ditinjau Owner. AI tidak boleh dianggap sebagai pemberi persetujuan final untuk keputusan bisnis, pengeluaran, perubahan akun, atau tindakan yang berdampak pada pelanggan.
+
+Status tugas yang digunakan aplikasi:
+- `pending`: menunggu.
+- `in_progress`: sedang diproses.
+- `review`: hasil tersedia dan menunggu tinjauan Owner.
+- `approved`: disetujui Owner.
+- `rejected`: ditolak / perlu dicoba kembali.
+
+## Tabel database yang digunakan frontend
+Kode frontend saat ini merujuk tabel:
+- `user_roles` — pemeriksaan hak akses Owner.
+- `ai_agents` — daftar agen AI.
+- `ai_tasks` — antrean dan hasil tugas AI.
+- `business_products` — data produk.
+- `marketing_campaigns` — kampanye pemasaran.
+- `finance_transactions` — catatan transaksi keuangan.
+- `sales_orders` — pesanan penjualan.
+
+Pastikan tabel, kolom, indeks, dan kebijakan RLS di proyek Supabase sesuai dengan query aplikasi. Daftar ini adalah referensi dari kode frontend, bukan bukti bahwa semua tabel dan kebijakan telah diverifikasi langsung di database.
+
+## Fungsi Supabase aktif
+Nama fungsi yang digunakan frontend adalah `super-endpoint`. Dashboard:
+https://supabase.com/dashboard/project/uaihktmdgvythgraxeir/functions/super-endpoint
+
+**Penting:** folder `supabase/functions/ai-agent` yang ada di repositori merupakan kode lama dan bukan sumber fungsi aktif `super-endpoint`. Jangan deploy folder lama tersebut sebagai pengganti fungsi aktif. Simpan salinan sumber fungsi aktif ke repositori setelah sumber aslinya diambil dan diverifikasi dari Supabase Dashboard.
+
+Secrets yang dibutuhkan fungsi, sesuai konfigurasi terakhir:
+- `GEMINI_API_KEY` — API key Gemini, disimpan sebagai Supabase Function Secret.
+- Variabel Supabase yang digunakan fungsi harus cocok dengan implementasi aktifnya.
+
+Jangan menaruh nilai secret di dokumentasi atau commit.
+
+## Prosedur rilis frontend
+1. Periksa perubahan pada branch `main`.
+2. Pastikan file HTML/JavaScript lolos pemeriksaan sintaks.
+3. Commit perubahan ke GitHub.
+4. Tunggu GitHub Pages menerbitkan versi terbaru.
+5. Buka website dan lakukan hard refresh: `Ctrl + Shift + R`.
+6. Login sebagai Owner dan uji fungsi yang berubah.
+
+## Checklist uji penerimaan
+- [ ] Website publik dapat dibuka.
+- [ ] Owner dapat login dan logout.
+- [ ] Akun non-Owner tidak dapat membuka data Owner.
+- [ ] Task baru tersimpan dan dapat dijalankan.
+- [ ] Hasil AI tersimpan dengan status `review`.
+- [ ] Owner dapat menyetujui atau menolak hasil.
+- [ ] Workflow enam agen berjalan berurutan dan setiap hasil tersimpan.
+- [ ] Produk, kampanye, transaksi, dan pesanan dapat dibaca/tulis sesuai hak akses.
+- [ ] Ekspor backup JSON berhasil dan file dapat dibuka.
+- [ ] Pengguna tidak dapat membaca atau mengubah data milik Owner lain.
+
+Checklist ini harus diisi berdasarkan pengujian nyata. Jangan menandai lulus hanya karena tombol atau tampilan terlihat.
+
+## Backup dan pemulihan
+Tombol backup pada Business Operations Center mengekspor data terpilih ke file JSON di perangkat pengguna. Ekspor bukan pengganti backup database terjadwal dari Supabase dan belum menyediakan proses restore. Simpan file backup di lokasi aman, batasi aksesnya, dan jangan membagikan file yang berisi data pelanggan atau keuangan.
+
+Sebelum membangun fitur restore, wajib dibuat validasi skema, pratinjau perubahan, penanganan duplikasi, serta konfirmasi Owner. Restore tidak boleh menghapus atau menimpa data secara diam-diam.
+
+## Batas kemampuan dan tanggung jawab
+- AI membantu analisis dan penyusunan rekomendasi; keputusan final tetap pada Owner.
+- Uji sintaks statis tidak membuktikan koneksi database, kebijakan RLS, kuota API, atau alur produksi berhasil.
+- Perubahan pada Supabase Function, Secrets, Auth, dan kebijakan database harus diverifikasi di Supabase Dashboard.
+- Jangan menyimpan data sensitif yang tidak diperlukan.
+- Untuk insiden keamanan, cabut/rotasi secret yang terdampak dan periksa log akses sebelum melanjutkan operasi.
+
+---
+Dokumen ini mencatat arsitektur dan status implementasi berdasarkan kode repositori serta konfigurasi yang telah dikonfirmasi. Perbarui dokumen setiap kali arsitektur atau nama tabel/fungsi berubah.
