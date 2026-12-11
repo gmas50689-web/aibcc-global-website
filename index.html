@@ -349,6 +349,40 @@ footer strong{color:white}
     el("financeSummary").innerHTML = '<p>Pemasukan: <b>'+rupiah(income)+'</b></p><p>Pengeluaran: <b>'+rupiah(expense)+'</b></p><p>Saldo: <b>'+rupiah(income-expense)+'</b></p>';
     el("financeList").innerHTML = finances.map(f=>'<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(f.description)+' ('+safe(f.type)+') — '+rupiah(f.amount)+' <button type="button" data-finance-delete="'+safe(f.id)+'">Hapus</button></p>').join("") || "<p>Belum ada transaksi.</p>";
   }
+  const wait = ms => new Promise(resolve => setTimeout(resolve, ms));
+  async function invokeAgentWithRetry(taskId, onRetry) {
+    let lastMessage = "Pemanggilan AI gagal.";
+    for (let attempt = 1; attempt <= 3; attempt++) {
+      let data = null;
+      let error = null;
+      try {
+        const response = await db().functions.invoke("super-endpoint", { body: { task_id: taskId } });
+        data = response.data;
+        error = response.error;
+      } catch (caught) {
+        error = caught;
+      }
+      if (!error && data?.success && data?.result) return data;
+      let detail = data?.error || error?.message || lastMessage;
+      const statusCode = Number(error?.context?.status || error?.status || 0);
+      try {
+        if (error?.context && typeof error.context.clone === "function") {
+          const body = await error.context.clone().json();
+          if (body?.error) detail = body.error;
+        } else if (error?.context && typeof error.context.json === "function") {
+          const body = await error.context.json();
+          if (body?.error) detail = body.error;
+        }
+      } catch (_) {}
+      lastMessage = String(detail);
+      const temporary = [408, 425, 429, 500, 502, 503, 504].includes(statusCode)
+        || /high demand|temporar|rate.?limit|overload|unavailable|try again|spikes in demand|currently experiencing/i.test(lastMessage);
+      if (!temporary || attempt === 3) throw new Error(lastMessage);
+      if (typeof onRetry === "function") onRetry(attempt + 1, lastMessage);
+      await wait(attempt * 1800);
+    }
+    throw new Error(lastMessage);
+  }
   const workflowForm = el("businessWorkflowForm");
   if (workflowForm) workflowForm.addEventListener("submit", async event => {
     event.preventDefault();
@@ -384,13 +418,15 @@ footer strong{color:white}
           instruction, status:"pending"
         }).select().single();
         if (insertError) throw new Error("Gagal membuat tugas " + stage.key + ": " + insertError.message);
-        const {data,error} = await db().functions.invoke("super-endpoint",{body:{task_id:task.id}});
-        if (error) {
-          let detail = error.message || "Pemanggilan AI gagal.";
-          try { if(error.context && typeof error.context.json === "function"){const body=await error.context.json();if(body?.error)detail=body.error;} } catch (_) {}
-          throw new Error("Agent " + stage.key + " gagal: " + detail);
+        let data;
+        try {
+          data = await invokeAgentWithRetry(task.id, (nextAttempt) => {
+            status.textContent = "Tahap " + (i+1) + "/" + stages.length + ": " + stage.title
+              + "\nLayanan AI sedang sibuk. Percobaan otomatis ke-" + nextAttempt + " dari 3...";
+          });
+        } catch (error) {
+          throw new Error("Agent " + stage.key + " gagal: " + (error.message || String(error)));
         }
-        if (!data?.success || !data?.result) throw new Error("Agent " + stage.key + " tidak mengembalikan hasil yang valid.");
         previous = data.result;
         completed.push(stage.title);
         status.textContent = "Selesai " + completed.length + "/" + stages.length + " tahap.\n✓ " + completed.join("\n✓ ");
@@ -463,14 +499,9 @@ footer strong{color:white}
       feedback.textContent="Menghubungkan ke AI Agent AIBCC Global...";
       feedback.style.background="#eaf2ff";feedback.style.color="#174a8b";
       try{
-        const {data,error}=await db().functions.invoke("super-endpoint",{body:{task_id:taskId}});
-        if(error){
-          let detail=error.message||"Pemanggilan AI Agent gagal.";
-          try{if(error.context && typeof error.context.json==="function"){const body=await error.context.json();if(body?.error)detail=body.error;}}catch(_){}
-          throw new Error(detail);
-        }
-        if(data?.error) throw new Error(data.error);
-        if(!data?.success) throw new Error("AI Agent tidak mengonfirmasi keberhasilan. Periksa kembali status tugas.");
+        const data = await invokeAgentWithRetry(taskId, (nextAttempt) => {
+          feedback.textContent = "Layanan AI sedang sibuk. Mencoba otomatis (" + nextAttempt + "/3)...";
+        });
         feedback.textContent="AI berhasil memproses tugas. Memuat hasil...";
         feedback.style.background="#e7f7ed";feedback.style.color="#176b3a";
         await loadAll();
