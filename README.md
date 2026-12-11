@@ -12,6 +12,8 @@ AIBCC Global saat ini terdiri dari:
 - AI Business Launch Workflow yang menjalankan enam tahap secara berurutan: riset pasar, rancangan produk, konten/kampanye, SEO, penjualan, dan evaluasi CEO.
 - Business Operations Center yang menyimpan data produk, kampanye, transaksi keuangan, dan pesanan melalui Supabase.
 - Pemeriksaan kesehatan sistem read-only untuk menguji akses baca ke enam tabel utama dengan sesi Owner aktif.
+- Ringkasan saldo keuangan pada kartu dashboard dihitung dari transaksi Owner yang berhasil dimuat.
+- Retry otomatis terbatas hingga tiga percobaan untuk gangguan AI sementara (misalnya high demand, rate limit, dan gangguan layanan 5xx) pada tugas tunggal maupun workflow enam agen.
 - Ekspor cadangan JSON dari data yang didukung. Fitur ini adalah **ekspor**, bukan pemulihan/restore.
 
 ## Arsitektur dan layanan
