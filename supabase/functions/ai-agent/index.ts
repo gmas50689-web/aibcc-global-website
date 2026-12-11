@@ -94,7 +94,7 @@ Deno.serve(async (req: Request) => {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           contents: [{ role: "user", parts: [{ text: prompt }] }],
-          generationConfig: { temperature: 0.6, maxOutputTokens: 1800 },
+          generationConfig: { maxOutputTokens: 1800 },
         }),
       },
     );
