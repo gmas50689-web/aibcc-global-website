@@ -132,6 +132,23 @@ footer strong{color:white}
  <div id="publicProductCatalog" class="cards" aria-live="polite" style="margin-top:24px">
   <div class="card"><p>Memuat produk yang tersedia...</p></div>
  </div>
+ <div id="publicCheckoutPanel" class="card" style="display:none;max-width:650px;margin:24px auto">
+  <h3>🛒 Pemesanan Produk</h3>
+  <p id="checkoutProductLabel"></p>
+  <form id="publicCheckoutForm">
+   <input type="hidden" id="checkoutProductId">
+   <label for="checkoutCustomerName">Nama pembeli</label>
+   <input id="checkoutCustomerName" required maxlength="120" style="width:100%;padding:12px;margin:8px 0">
+   <label for="checkoutCustomerEmail">Email untuk informasi pesanan</label>
+   <input id="checkoutCustomerEmail" type="email" required maxlength="200" style="width:100%;padding:12px;margin:8px 0">
+   <label for="checkoutCustomerPhone">Nomor WhatsApp (opsional)</label>
+   <input id="checkoutCustomerPhone" type="tel" maxlength="30" style="width:100%;padding:12px;margin:8px 0">
+   <button id="checkoutPayButton" class="btn" type="submit">Lanjut ke Pembayaran (Sandbox)</button>
+   <button id="checkoutCancelButton" type="button" style="margin-left:8px">Batal</button>
+   <p id="checkoutFeedback" aria-live="polite" style="margin-top:12px"></p>
+  </form>
+  <small>Pembayaran saat ini masih dalam tahap uji coba. Jangan gunakan untuk transaksi uang sungguhan.</small>
+ </div>
 </section>
 
 <section id="dashboard" class="dashboard">
@@ -873,8 +890,11 @@ footer strong{color:white}
     <button type="submit">+ Catat Pesanan</button>
   </form>
 
-  <h3>📋 Daftar Pesanan</h3>
+  <h3>📋 Pesanan Manual</h3>
   <div id="sm-list"></div>
+  <h3 style="margin-top:24px">🧾 Pesanan dari Website</h3>
+  <p>Pesanan online dan status pembayaran dari Midtrans.</p>
+  <div id="store-order-list"></div>
 </section>
 
 <script>
@@ -950,6 +970,17 @@ footer strong{color:white}
     }
     orders = data || [];
     render();
+    const onlineTarget = document.getElementById("store-order-list");
+    if (onlineTarget) {
+      const online = await db().from("store_orders").select("id,product_name,customer_name,customer_email,amount,provider_order_id,payment_status,created_at,payment_type").eq("owner_id", ownerId()).order("created_at", {ascending:false}).limit(100);
+      if (online.error) {
+        onlineTarget.textContent = "Pesanan online belum dapat dimuat: " + online.error.message;
+      } else if (!online.data.length) {
+        onlineTarget.textContent = "Belum ada pesanan online.";
+      } else {
+        onlineTarget.innerHTML = online.data.map(o => '<div class="sm-item"><strong>'+String(o.product_name).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</strong><small>'+String(o.customer_name).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+' • '+String(o.customer_email).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</small><p>'+rupiah(o.amount)+' • '+String(o.payment_status).toUpperCase()+'</p><small>Order: '+String(o.provider_order_id)+'</small></div>').join("");
+      }
+    }
   };
 
   form.addEventListener("submit", async function (event) {
@@ -1091,7 +1122,44 @@ document.addEventListener("click", function(event) {
     const {data,error}=await client.from("business_products").select("id,name,price").eq("status","active").order("created_at",{ascending:false});
     if(error)throw error;
     if(!data||!data.length){target.innerHTML='<div class="card"><h3>Produk segera hadir</h3><p>Produk yang diterbitkan Owner akan tampil di bagian ini.</p></div>';return;}
-    target.innerHTML=data.map(p=>'<div class="card"><div class="emoji">🛍️</div><h3>'+escapeHtml(p.name)+'</h3><p>'+money(p.price)+'</p><p style="font-size:13px;color:#52627a">Hubungi kami untuk informasi dan pemesanan.</p></div>').join("");
+    target.innerHTML=data.map(p=>'<div class="card"><div class="emoji">🛍️</div><h3>'+escapeHtml(p.name)+'</h3><p>'+money(p.price)+'</p><button type="button" data-buy-product="'+escapeHtml(p.id)+'" data-buy-name="'+escapeHtml(p.name)+'" data-buy-price="'+Number(p.price)+'">Pesan Sekarang</button></div>').join("");
+    target.addEventListener("click",event=>{
+      const button=event.target.closest("[data-buy-product]");
+      if(!button)return;
+      document.getElementById("checkoutProductId").value=button.dataset.buyProduct;
+      document.getElementById("checkoutProductLabel").textContent=button.dataset.buyName+" — "+money(button.dataset.buyPrice);
+      document.getElementById("checkoutFeedback").textContent="";
+      const panel=document.getElementById("publicCheckoutPanel");
+      panel.style.display="block";
+      panel.scrollIntoView({behavior:"smooth",block:"center"});
+    });
+    document.getElementById("checkoutCancelButton").addEventListener("click",()=>{
+      document.getElementById("publicCheckoutPanel").style.display="none";
+      document.getElementById("publicCheckoutForm").reset();
+    });
+    document.getElementById("publicCheckoutForm").addEventListener("submit",async event=>{
+      event.preventDefault();
+      const button=document.getElementById("checkoutPayButton");
+      const feedback=document.getElementById("checkoutFeedback");
+      button.disabled=true;button.textContent="Menyiapkan pembayaran...";
+      feedback.textContent="Menghubungkan ke Midtrans Sandbox...";
+      try{
+        const response=await fetch("https://uaihktmdgvythgraxeir.supabase.co/functions/v1/midtrans-gateway/checkout",{
+          method:"POST",
+          headers:{"Content-Type":"application/json","apikey":"sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO"},
+          body:JSON.stringify({
+            product_id:document.getElementById("checkoutProductId").value,
+            customer_name:document.getElementById("checkoutCustomerName").value.trim(),
+            customer_email:document.getElementById("checkoutCustomerEmail").value.trim(),
+            customer_phone:document.getElementById("checkoutCustomerPhone").value.trim()
+          })
+        });
+        const result=await response.json();
+        if(!response.ok||!result.redirect_url)throw new Error(result.error||"Pembayaran belum dapat dibuat.");
+        feedback.textContent="Pesanan "+result.order_id+" berhasil dibuat. Mengalihkan ke halaman pembayaran uji coba...";
+        window.location.href=result.redirect_url;
+      }catch(error){feedback.textContent=error.message||"Terjadi kesalahan.";button.disabled=false;button.textContent="Coba Lagi";}
+    });
   }catch(error){target.innerHTML='<div class="card"><p>Katalog belum dapat dimuat. Silakan coba kembali nanti.</p></div>';console.error("AIBCC public catalog:",error);}
 })();
 </script>
