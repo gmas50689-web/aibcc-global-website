@@ -1431,7 +1431,8 @@ footer strong{color:white}
     const result = await supabaseClient.from("user_roles").select("role").eq("id", user.id).maybeSingle();
     if(result.error) throw new Error("Gagal memeriksa role Owner: " + result.error.message);
     if(!result.data || result.data.role !== "owner"){ await supabaseClient.auth.signOut(); throw new Error("Akun ini belum terdaftar sebagai Owner. Akses dashboard ditolak."); }
-    setAccess(true);\n    window.aibccSetOwner(user.id);
+    setAccess(true);
+    await window.aibccSetOwner(user.id);
   }
   form.addEventListener("submit", async function(event){
     event.preventDefault(); button.disabled = true; button.textContent = "Memverifikasi...";
