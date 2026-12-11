@@ -129,6 +129,9 @@ footer strong{color:white}
   <div class="card"><div class="emoji">📝</div><h3>Template & LKPD</h3><p>Perangkat pembelajaran siap dikembangkan.</p></div>
   <div class="card"><div class="emoji">🖼️</div><h3>Creative Assets</h3><p>Desain, ilustrasi, dan aset digital.</p></div>
  </div>
+ <div id="publicProductCatalog" class="cards" aria-live="polite" style="margin-top:24px">
+  <div class="card"><p>Memuat produk yang tersedia...</p></div>
+ </div>
 </section>
 
 <section id="dashboard" class="dashboard">
@@ -239,6 +242,10 @@ footer strong{color:white}
           style="width:100%;padding:12px;margin:10px 0">
         <input id="productPrice" type="number" min="0" required placeholder="Harga produk (Rp)"
           style="width:100%;padding:12px;margin-bottom:10px">
+        <select id="productStatus" style="width:100%;padding:12px;margin-bottom:10px">
+          <option value="draft">Simpan sebagai draf (tidak tampil ke publik)</option>
+          <option value="active">Terbitkan di katalog website</option>
+        </select>
         <button class="btn">Simpan Produk</button>
       </form>
       <div id="productList"></div>
@@ -382,7 +389,7 @@ footer strong{color:white}
     el("approvalCount").textContent = tasks.filter(t => t.status === "review").length+" Tugas";
   }
   function renderOperations() {
-    el("productList").innerHTML = products.map(p => '<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(p.name)+' — '+rupiah(p.price)+' <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></p>').join("") || "<p>Belum ada produk.</p>";
+    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
     el("marketingList").innerHTML = campaigns.map(c => '<div style="padding:12px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><p>Kanal: '+safe((c.target_channels||["Website"]).join(", "))+'</p><p>Status: <b>'+safe(({planned:"Draf / menunggu persetujuan",approved:"Disetujui — siap diterbitkan manual",published:"Sudah diterbitkan"})[c.status]||c.status)+'</b></p>'+(c.schedule_at?'<p>Jadwal: '+safe(new Date(c.schedule_at).toLocaleString("id-ID"))+'</p>':'')+'<div style="white-space:pre-wrap">'+safe(c.content)+'</div>'+(c.published_url?'<p><a href="'+safe(c.published_url)+'" target="_blank" rel="noopener">Lihat publikasi</a></p>':'')+(c.status==="planned"?'<button type="button" data-campaign-approve="'+safe(c.id)+'">Setujui Konten</button> ':'')+(c.status==="approved"?'<button type="button" data-campaign-publish="'+safe(c.id)+'">Catat Sudah Diposting</button> ':'')+'<button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></div>').join("") || "<p>Belum ada kampanye.</p>";
     const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
@@ -580,7 +587,7 @@ footer strong{color:white}
   });
   el("productForm").addEventListener("submit",async e=>{
     e.preventDefault(); if(!ownerId)return;
-    const {error}=await db().from("business_products").insert({owner_id:ownerId,name:el("productName").value.trim(),price:Number(el("productPrice").value),status:"draft"});
+    const {error}=await db().from("business_products").insert({owner_id:ownerId,name:el("productName").value.trim(),price:Number(el("productPrice").value),status:el("productStatus").value});
     if(error)return showError(error);e.target.reset();await loadAll();
   });
   el("marketingForm").addEventListener("submit",async e=>{
@@ -590,6 +597,15 @@ footer strong{color:white}
     const rawSchedule=el("campaignSchedule").value;
     const {error}=await db().from("marketing_campaigns").insert({owner_id:ownerId,title:el("campaignName").value.trim(),content:el("campaignContent").value.trim(),target_channels:channels,schedule_at:rawSchedule?new Date(rawSchedule).toISOString():null,status:"planned"});
     if(error)return showError(error);e.target.reset();Array.from(el("campaignChannels").options).forEach(o=>o.selected=o.value==="Website");await loadAll();
+  });
+  el("productList").addEventListener("change",async e=>{
+    const select=e.target.closest("[data-product-status]");
+    if(!select||!ownerId)return;
+    const nextStatus=select.value;
+    select.disabled=true;
+    const {error}=await db().from("business_products").update({status:nextStatus}).eq("id",select.getAttribute("data-product-status")).eq("owner_id",ownerId);
+    if(error){showError(error);await loadAll();return;}
+    await loadAll();
   });
   const backupButton = el("supabaseBackupExport");
   if (backupButton) backupButton.addEventListener("click", async () => {
@@ -1063,6 +1079,21 @@ document.addEventListener("click", function(event) {
     window.history.replaceState(null, "", href);
   }
 }, true);
+</script>
+<script>
+(async function(){
+  const target=document.getElementById("publicProductCatalog");
+  const client=window.aibccSupabase;
+  if(!target||!client)return;
+  const escapeHtml=value=>String(value??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));
+  const money=value=>new Intl.NumberFormat("id-ID",{style:"currency",currency:"IDR",maximumFractionDigits:0}).format(Number(value||0));
+  try{
+    const {data,error}=await client.from("business_products").select("id,name,price").eq("status","active").order("created_at",{ascending:false});
+    if(error)throw error;
+    if(!data||!data.length){target.innerHTML='<div class="card"><h3>Produk segera hadir</h3><p>Produk yang diterbitkan Owner akan tampil di bagian ini.</p></div>';return;}
+    target.innerHTML=data.map(p=>'<div class="card"><div class="emoji">🛍️</div><h3>'+escapeHtml(p.name)+'</h3><p>'+money(p.price)+'</p><p style="font-size:13px;color:#52627a">Hubungi kami untuk informasi dan pemesanan.</p></div>').join("");
+  }catch(error){target.innerHTML='<div class="card"><p>Katalog belum dapat dimuat. Silakan coba kembali nanti.</p></div>';console.error("AIBCC public catalog:",error);}
+})();
 </script>
 </body>
 </html>
