@@ -149,7 +149,7 @@ footer strong{color:white}
   <div id="ownerWorkspace">
     <button id="ownerLogout" type="button">Keluar</button>
   <div class="dashboard-note">
-    STATUS: Login dan verifikasi Owner menggunakan Supabase. Penyimpanan modul operasional masih lokal dan akan diintegrasikan ke database pada tahap berikutnya.
+    STATUS: Login Owner dan modul operasional utama terhubung ke Supabase.
   </div>
 
   <div class="cards">
@@ -192,16 +192,8 @@ footer strong{color:white}
         style="width:100%;padding:13px;margin:15px 0;border:1px solid #ccd7e8;border-radius:8px">
       <select id="taskAgent"
         style="width:100%;padding:13px;border:1px solid #ccd7e8;border-radius:8px">
-        <option>AI CEO Assistant</option>
-        <option>AI Market Researcher</option>
-        <option>AI Product Creator</option>
-        <option>AI Graphic Designer</option>
-        <option>AI Content Creator</option>
-        <option>AI SEO Specialist</option>
-        <option>AI Sales Manager</option>
-        <option>AI Finance Analyst</option>
-      </select>
-      <button class="btn" type="submit">+ Tambahkan Tugas</button>
+        <option value="">Memuat daftar AI Agent...</option>
+      </select>      <button class="btn" type="submit">+ Tambahkan Tugas</button>
     </form>
     <div id="taskList" style="margin-top:20px"></div>
   </div>
@@ -282,228 +274,90 @@ footer strong{color:white}
 </footer>
 
 <script>
-const agents = [
- "AI CEO Assistant",
- "AI Market Researcher",
- "AI Product Creator",
- "AI Graphic Designer",
- "AI Content Creator",
- "AI SEO Specialist",
- "AI Sales Manager",
- "AI Finance Analyst"
-];
-
-let tasks = JSON.parse(
- localStorage.getItem("aibcc_tasks") || "[]"
-);
-
-const team = document.getElementById("aiTeam");
-const list = document.getElementById("taskList");
-
-team.innerHTML = agents.map(name =>
- `<p style="padding:10px;border-bottom:1px solid #eee">
-   🤖 ${name} — <b>Siap menerima tugas</b>
-  </p>`
-).join("");
-
-function saveTasks() {
- localStorage.setItem("aibcc_tasks", JSON.stringify(tasks));
- renderTasks();
-}
-
-function renderTasks() {
- list.innerHTML = tasks.length
- ? tasks.map((task,i) => `
-   <div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px">
-    <b>${task.name.replace(/</g,"&lt;")}</b>
-    <p>${task.agent}</p>
-    <p>Status: <b>${task.status}</b></p>
-    <button onclick="approveTask(${i})">Setujui</button>
-    <button onclick="deleteTask(${i})">Hapus</button>
-   </div>
- `).join("")
- : "<p>Belum ada tugas.</p>";
-
- document.getElementById("taskCount").textContent =
- tasks.length + " Tugas";
-
- document.getElementById("approvalCount").textContent =
- tasks.filter(t => t.status === "Menunggu").length + " Tugas";
-}
-
-document.getElementById("taskForm").addEventListener("submit",e => {
- e.preventDefault();
-
- tasks.push({
-  name: document.getElementById("taskInput").value,
-  agent: document.getElementById("taskAgent").value,
-  status: "Menunggu"
- });
-
- document.getElementById("taskInput").value = "";
- saveTasks();
-});
-
-function approveTask(i) {
- tasks[i].status = "Disetujui";
- saveTasks();
-}
-
-function deleteTask(i) {
- tasks.splice(i,1);
- saveTasks();
-}
-
-// DATA OPERASIONAL AIBCC GLOBAL
-let products = JSON.parse(localStorage.getItem("aibcc_products") || "[]");
-let campaigns = JSON.parse(localStorage.getItem("aibcc_campaigns") || "[]");
-let finances = JSON.parse(localStorage.getItem("aibcc_finances") || "[]");
-
-const rupiah = n => "Rp " + Number(n).toLocaleString("id-ID");
-
-const safe = s => String(s).replace(/[&<>"']/g, c => ({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-
-function saveOperations() {
- localStorage.setItem("aibcc_products",JSON.stringify(products));
- localStorage.setItem("aibcc_campaigns",JSON.stringify(campaigns));
- localStorage.setItem("aibcc_finances",JSON.stringify(finances));
- renderOperations();
-}
-
-// PRODUK DIGITAL
-document.getElementById("productForm").addEventListener("submit",e=>{
- e.preventDefault();
- products.push({
-  name:document.getElementById("productName").value,
-  price:Number(document.getElementById("productPrice").value)
- });
- e.target.reset();
- saveOperations();
-});
-
-function deleteProduct(i){
- products.splice(i,1);
- saveOperations();
-}
-
-// PEMASARAN
-document.getElementById("marketingForm").addEventListener("submit",e=>{
- e.preventDefault();
- campaigns.push({
-  name:document.getElementById("campaignName").value,
-  content:document.getElementById("campaignContent").value
- });
- e.target.reset();
- saveOperations();
-});
-
-function deleteCampaign(i){
- campaigns.splice(i,1);
- saveOperations();
-}
-
-// KEUANGAN
-document.getElementById("financeForm").addEventListener("submit",e=>{
- e.preventDefault();
- finances.push({
-  type:document.getElementById("financeType").value,
-  desc:document.getElementById("financeDesc").value,
-  amount:Number(document.getElementById("financeAmount").value)
- });
- e.target.reset();
- saveOperations();
-});
-
-function deleteFinance(i){
- finances.splice(i,1);
- saveOperations();
-}
-
-// TAMPILKAN DATA
-function renderOperations(){
- document.getElementById("productList").innerHTML =
- products.map((p,i)=>`
- <p style="padding:8px;border-bottom:1px solid #ddd">
- ${safe(p.name)} — ${rupiah(p.price)}
- <button type="button" onclick="deleteProduct(${i})">Hapus</button>
- </p>`).join("") || "<p>Belum ada produk.</p>";
-
- document.getElementById("marketingList").innerHTML =
- campaigns.map((c,i)=>`
- <p style="padding:8px;border-bottom:1px solid #ddd">
- <b>${safe(c.name)}</b><br>${safe(c.content)}
- <button type="button" onclick="deleteCampaign(${i})">Hapus</button>
- </p>`).join("") || "<p>Belum ada kampanye.</p>";
-
- const income = finances.filter(x=>x.type==="income")
-  .reduce((s,x)=>s+x.amount,0);
- const expense = finances.filter(x=>x.type==="expense")
-  .reduce((s,x)=>s+x.amount,0);
-
- document.getElementById("financeSummary").innerHTML =
- `<p>Pemasukan: <b>${rupiah(income)}</b></p>
- <p>Pengeluaran: <b>${rupiah(expense)}</b></p>
- <p>Saldo: <b>${rupiah(income-expense)}</b></p>`;
-
- document.getElementById("financeList").innerHTML =
- finances.map((f,i)=>`
- <p style="padding:8px;border-bottom:1px solid #ddd">
- ${safe(f.desc)} — ${rupiah(f.amount)}
- <button type="button" onclick="deleteFinance(${i})">Hapus</button>
- </p>`).join("");
-}
-
-// BACKUP DATA
-document.getElementById("exportBackup").addEventListener("click",()=>{
- const data = {
-  tasks,products,campaigns,finances,
-  backupDate:new Date().toISOString()
- };
- const blob = new Blob([JSON.stringify(data,null,2)],{
-  type:"application/json"
- });
- const url = URL.createObjectURL(blob);
- const a = document.createElement("a");
- a.href = url;
- a.download = "AIBCC-Global-Backup.json";
- a.click();
- URL.revokeObjectURL(url);
-});
-
-document.getElementById("importBackup").addEventListener("change",async e=>{
- const file=e.target.files[0];
- if(!file)return;
-
- try{
-  const data=JSON.parse(await file.text());
-  if(!data || !Array.isArray(data.tasks) ||
-     !Array.isArray(data.products) ||
-     !Array.isArray(data.campaigns) ||
-     !Array.isArray(data.finances)){
-   throw new Error("Format backup tidak sesuai");
+(function(){
+  const db = () => window.aibccSupabase;
+  let ownerId = null;
+  let tasks = [], products = [], campaigns = [], finances = [];
+  const el = id => document.getElementById(id);
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const rupiah = value => "Rp " + Number(value || 0).toLocaleString("id-ID");
+  const showError = error => {
+    console.error("AIBCC database:", error);
+    const target = el("ownerAuthStatus");
+    if (target) { target.textContent = "Koneksi database bermasalah: " + (error.message || error); target.style.color = "#b42335"; }
+  };
+  async function loadRows(table, order="created_at") {
+    const {data,error} = await db().from(table).select("*").eq("owner_id", ownerId).order(order,{ascending:false});
+    if(error) throw error;
+    return data || [];
   }
-
-  if(!confirm("Pulihkan backup? Data operasional saat ini akan diganti."))return;
-
-  tasks=data.tasks;
-  products=data.products;
-  campaigns=data.campaigns;
-  finances=data.finances;
-
-  saveTasks();
-  saveOperations();
-  document.getElementById("backupMessage").textContent="Backup berhasil dipulihkan.";
- }catch(err){
-  document.getElementById("backupMessage").textContent="File backup tidak valid.";
- }
- e.target.value="";
-});
-
-renderOperations();
-
-renderTasks();
+  async function loadAll() {
+    if(!db() || !ownerId) return;
+    try {
+      const results = await Promise.all([
+        loadRows("ai_agents","agent_key"),
+        loadRows("ai_tasks"),
+        loadRows("business_products"),
+        loadRows("marketing_campaigns"),
+        loadRows("finance_transactions")
+      ]);
+      const [agents, taskRows, productRows, campaignRows, financeRows] = results;
+      tasks = taskRows; products = productRows; campaigns = campaignRows; finances = financeRows;
+      el("aiTeam").innerHTML = agents.map(a => '<p style="padding:10px;border-bottom:1px solid #eee">🤖 '+safe(a.name)+' — <b>'+safe(a.status)+'</b></p>').join("") || "<p>Belum ada agent.</p>";
+      const select = el("taskAgent");
+      select.innerHTML = agents.map(a => '<option value="'+safe(a.agent_key)+'">'+safe(a.name)+'</option>').join("");
+      renderTasks(); renderOperations();
+      const note = document.querySelector(".dashboard-note");
+      if(note) note.textContent = "STATUS: Terhubung ke Supabase. Data tugas, produk, pemasaran, dan keuangan dimuat dari database Owner.";
+    } catch(error) { showError(error); }
+  }
+  function renderTasks() {
+    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(t.status)+'</b></p><button type="button" data-task-approve="'+safe(t.id)+'">Setujui</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
+    el("taskCount").textContent = tasks.length+" Tugas";
+    el("approvalCount").textContent = tasks.filter(t => ["Menunggu","pending"].includes(t.status)).length+" Tugas";
+  }
+  function renderOperations() {
+    el("productList").innerHTML = products.map(p => '<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(p.name)+' — '+rupiah(p.price)+' <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></p>').join("") || "<p>Belum ada produk.</p>";
+    el("marketingList").innerHTML = campaigns.map(c => '<p style="padding:8px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><br>'+safe(c.content)+'<br><button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></p>').join("") || "<p>Belum ada kampanye.</p>";
+    const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
+    const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
+    el("financeSummary").innerHTML = '<p>Pemasukan: <b>'+rupiah(income)+'</b></p><p>Pengeluaran: <b>'+rupiah(expense)+'</b></p><p>Saldo: <b>'+rupiah(income-expense)+'</b></p>';
+    el("financeList").innerHTML = finances.map(f=>'<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(f.description)+' ('+safe(f.type)+') — '+rupiah(f.amount)+' <button type="button" data-finance-delete="'+safe(f.id)+'">Hapus</button></p>').join("") || "<p>Belum ada transaksi.</p>";
+  }
+  el("taskForm").addEventListener("submit",async e=>{
+    e.preventDefault(); if(!ownerId) return;
+    const title=el("taskInput").value.trim(), agent_key=el("taskAgent").value;
+    const {error}=await db().from("ai_tasks").insert({owner_id:ownerId,agent_key,title,instruction:title,status:"Menunggu"});
+    if(error) return showError(error);
+    el("taskInput").value=""; await loadAll();
+  });
+  el("taskList").addEventListener("click",async e=>{
+    const approve=e.target.closest("[data-task-approve]"), remove=e.target.closest("[data-task-delete]");
+    if(approve){const {error}=await db().from("ai_tasks").update({status:"Disetujui",updated_at:new Date().toISOString()}).eq("id",approve.dataset.taskApprove).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();}
+    if(remove){const {error}=await db().from("ai_tasks").delete().eq("id",remove.dataset.taskDelete).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();}
+  });
+  el("productForm").addEventListener("submit",async e=>{
+    e.preventDefault(); if(!ownerId)return;
+    const {error}=await db().from("business_products").insert({owner_id:ownerId,name:el("productName").value.trim(),price:Number(el("productPrice").value),status:"draft"});
+    if(error)return showError(error);e.target.reset();await loadAll();
+  });
+  el("marketingForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!ownerId)return;
+    const {error}=await db().from("marketing_campaigns").insert({owner_id:ownerId,title:el("campaignName").value.trim(),content:el("campaignContent").value.trim(),status:"planned"});
+    if(error)return showError(error);e.target.reset();await loadAll();
+  });
+  el("financeForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!ownerId)return;
+    const {error}=await db().from("finance_transactions").insert({owner_id:ownerId,type:el("financeType").value,description:el("financeDesc").value.trim(),amount:Number(el("financeAmount").value)});
+    if(error)return showError(error);e.target.reset();await loadAll();
+  });
+  document.addEventListener("click",async e=>{
+    const mappings=[["data-product-delete","business_products"],["data-campaign-delete","marketing_campaigns"],["data-finance-delete","finance_transactions"]];
+    for(const [attr,table] of mappings){const button=e.target.closest("["+attr+"]");if(button){const {error}=await db().from(table).delete().eq("id",button.getAttribute(attr)).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}}
+  });
+  window.aibccSetOwner = async userId => { ownerId=userId; await loadAll(); };
+  window.aibccClearOwner = () => { ownerId=null; tasks=[];products=[];campaigns=[];finances=[]; };
+})();
 </script>
 
 
@@ -1562,7 +1416,7 @@ renderTasks();
 (function(){
   const SUPABASE_URL = "https://uaihktmdgvythgraxeir.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO";
-  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);\n  window.aibccSupabase = supabaseClient;
   const form = document.getElementById("ownerLoginForm");
   const button = document.getElementById("ownerLoginButton");
   const status = document.getElementById("ownerAuthStatus");
@@ -1576,7 +1430,7 @@ renderTasks();
     const result = await supabaseClient.from("user_roles").select("role").eq("id", user.id).maybeSingle();
     if(result.error) throw new Error("Gagal memeriksa role Owner: " + result.error.message);
     if(!result.data || result.data.role !== "owner"){ await supabaseClient.auth.signOut(); throw new Error("Akun ini belum terdaftar sebagai Owner. Akses dashboard ditolak."); }
-    setAccess(true);
+    setAccess(true);\n    window.aibccSetOwner(user.id);
   }
   form.addEventListener("submit", async function(event){
     event.preventDefault(); button.disabled = true; button.textContent = "Memverifikasi...";
@@ -1591,9 +1445,9 @@ renderTasks();
     }catch(error){ setAccess(false); message(error.message || "Login gagal. Periksa email dan password.", "error"); }
     finally{ button.disabled = false; button.textContent = "Masuk ke Dashboard"; }
   });
-  logoutButton.addEventListener("click", async function(){ await supabaseClient.auth.signOut(); setAccess(false); message("Anda telah keluar dari dashboard.", "info"); });
+  logoutButton.addEventListener("click", async function(){ await supabaseClient.auth.signOut(); window.aibccClearOwner(); setAccess(false); message("Anda telah keluar dari dashboard.", "info"); });
   supabaseClient.auth.getSession().then(async function(result){ if(result.error || !result.data.session) return; try{ await verifyOwner(result.data.session.user); }catch(error){ setAccess(false); message(error.message, "error"); } });
-  supabaseClient.auth.onAuthStateChange(function(event){ if(event === "SIGNED_OUT") setAccess(false); });
+  supabaseClient.auth.onAuthStateChange(function(event){ if(event === "SIGNED_OUT") { window.aibccClearOwner(); setAccess(false); } });
 })();
 </script>
 </body>
