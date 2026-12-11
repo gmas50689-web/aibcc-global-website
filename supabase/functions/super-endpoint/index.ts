@@ -72,9 +72,10 @@ Deno.serve(async (req: Request) => {
       .eq("owner_id", userData.user.id).maybeSingle();
     if (taskError || !task) throw new Error("Tugas tidak ditemukan atau bukan milik Owner.");
 
-    await supabase.from("ai_tasks")
+    const { error: startError } = await supabase.from("ai_tasks")
       .update({ status: "in_progress", updated_at: new Date().toISOString() })
       .eq("id", taskId).eq("owner_id", userData.user.id);
+    if (startError) throw startError;
 
     const guidance = agentGuidance[task.agent_key] || "Bertindak sebagai asisten AI bisnis profesional.";
     const prompt = [
@@ -120,9 +121,13 @@ Deno.serve(async (req: Request) => {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
+    // Kegagalan teknis bukan penolakan Owner. Kembalikan tugas ke pending
+    // agar Owner dapat menjalankannya kembali dari Task Center.
     if (failureClient && failureTaskId && failureOwnerId) {
-      await failureClient.from("ai_tasks").update({ status: "rejected", updated_at: new Date().toISOString() })
+      const { error: resetError } = await failureClient.from("ai_tasks")
+        .update({ status: "pending", updated_at: new Date().toISOString() })
         .eq("id", failureTaskId).eq("owner_id", failureOwnerId);
+      if (resetError) console.error("Gagal mengembalikan status tugas:", resetError);
     }
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Terjadi kesalahan." }), {
       status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
