@@ -315,9 +315,9 @@ footer strong{color:white}
     } catch(error) { showError(error); }
   }
   function renderTasks() {
-    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(({pending:"Menunggu",in_progress:"Sedang diproses",review:"Selesai — menunggu tinjauan",approved:"Disetujui",rejected:"Gagal — dapat dicoba lagi"})[t.status]||t.status)+'</b></p>'+(t.result ? '<div style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:8px;margin:10px 0">'+safe(t.result)+'</div>' : '')+'<button type="button" data-task-approve="'+safe(t.id)+'" '+(["in_progress","review","approved"].includes(t.status)?"disabled":"")+'>Jalankan AI</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
+    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(({pending:"Menunggu",in_progress:"Sedang diproses",review:"Selesai — menunggu tinjauan",approved:"Disetujui",rejected:"Ditolak / dapat dicoba lagi"})[t.status]||t.status)+'</b></p>'+(t.result ? '<div style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:8px;margin:10px 0">'+safe(t.result)+'</div>' : '')+(t.status === "review" ? '<button type="button" data-task-decision="approved" data-task-id="'+safe(t.id)+'">Setujui Hasil</button> <button type="button" data-task-decision="rejected" data-task-id="'+safe(t.id)+'">Tolak Hasil</button>' : '')+'<button type="button" data-task-approve="'+safe(t.id)+'" '+(["pending","rejected"].includes(t.status)?"":"disabled")+'> '+(t.status==="rejected"?"Jalankan Ulang AI":"Jalankan AI")+'</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
     el("taskCount").textContent = tasks.length+" Tugas";
-    el("approvalCount").textContent = tasks.filter(t => t.status === "pending").length+" Tugas";
+    el("approvalCount").textContent = tasks.filter(t => t.status === "review").length+" Tugas";
   }
   function renderOperations() {
     el("productList").innerHTML = products.map(p => '<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(p.name)+' — '+rupiah(p.price)+' <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></p>').join("") || "<p>Belum ada produk.</p>";
@@ -355,7 +355,17 @@ footer strong{color:white}
     }
   });
   el("taskList").addEventListener("click",async e=>{
-    const approve=e.target.closest("[data-task-approve]"), remove=e.target.closest("[data-task-delete]");
+    const decision=e.target.closest("[data-task-decision]"), approve=e.target.closest("[data-task-approve]"), remove=e.target.closest("[data-task-delete]");
+    if(decision){
+      const nextStatus=decision.dataset.taskDecision, taskId=decision.dataset.taskId;
+      if(!["approved","rejected"].includes(nextStatus)) return;
+      if(nextStatus==="rejected" && !confirm("Tolak hasil AI ini? Tugas dapat dijalankan ulang.")) return;
+      decision.disabled=true;
+      const {error}=await db().from("ai_tasks").update({status:nextStatus,updated_at:new Date().toISOString()}).eq("id",taskId).eq("owner_id",ownerId);
+      if(error){decision.disabled=false;return showError(error);}
+      await loadAll();
+      return;
+    }
     if(approve){
       const taskId=approve.dataset.taskApprove;
       const card=approve.closest("div");
