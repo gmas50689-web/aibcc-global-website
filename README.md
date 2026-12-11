@@ -11,6 +11,7 @@ AIBCC Global saat ini terdiri dari:
 - Approval Desk: keluaran AI berstatus tinjauan perlu diperiksa dan disetujui Owner.
 - AI Business Launch Workflow yang menjalankan enam tahap secara berurutan: riset pasar, rancangan produk, konten/kampanye, SEO, penjualan, dan evaluasi CEO.
 - Business Operations Center yang menyimpan data produk, kampanye, transaksi keuangan, dan pesanan melalui Supabase.
+- Pemeriksaan kesehatan sistem read-only untuk menguji akses baca ke enam tabel utama dengan sesi Owner aktif.
 - Ekspor cadangan JSON dari data yang didukung. Fitur ini adalah **ekspor**, bukan pemulihan/restore.
 
 ## Arsitektur dan layanan
@@ -85,6 +86,7 @@ Jangan menaruh nilai secret di dokumentasi atau commit.
 - [ ] Owner dapat menyetujui atau menolak hasil.
 - [ ] Workflow enam agen berjalan berurutan dan setiap hasil tersimpan.
 - [ ] Produk, kampanye, transaksi, dan pesanan dapat dibaca/tulis sesuai hak akses.
+- [ ] Pemeriksaan kesehatan sistem menunjukkan tabel yang diharapkan dapat dibaca.
 - [ ] Ekspor backup JSON berhasil dan file dapat dibuka.
 - [ ] Pengguna tidak dapat membaca atau mengubah data milik Owner lain.
 
