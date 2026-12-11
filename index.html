@@ -49,6 +49,8 @@ footer strong{color:white}
 .dashboard{background:#f3f7ff}
 .dashboard-note{background:#fff4d7;border:1px solid #f2d38a;padding:15px;border-radius:12px;margin-bottom:20px;font-size:13px;color:#70551c}
 .stat{font-size:27px;font-weight:bold;color:var(--blue);margin-top:10px}
+.dashboard-shortcut{display:block;text-decoration:none;color:inherit;cursor:pointer;transition:transform .18s ease,box-shadow .18s ease,border-color .18s ease}
+.dashboard-shortcut:hover,.dashboard-shortcut:focus-visible{transform:translateY(-3px);border-color:#1264e8;box-shadow:0 12px 28px #1264e822;outline:3px solid #1264e833;outline-offset:2px}
 @media(max-width:600px){
  header{justify-content:center}
  nav{justify-content:center;gap:13px}
@@ -161,30 +163,30 @@ footer strong{color:white}
   </div>
 
   <div class="cards">
-    <div class="card">
+    <a class="card dashboard-shortcut" href="#aiTeam" aria-label="Buka bagian Tim AI AIBCC Global">
       <div class="emoji">🤖</div>
       <h3>AI Employees</h3>
       <p>Tim digital AIBCC Global</p>
       <div class="stat">8 Jabatan</div>
-    </div>
-    <div class="card">
+    </a>
+    <a class="card dashboard-shortcut" href="#taskForm" aria-label="Buka Task Center">
       <div class="emoji">📋</div>
       <h3>Task Center</h3>
       <p>Daftar tugas bisnis</p>
       <div class="stat" id="taskCount">0 Tugas</div>
-    </div>
-    <div class="card">
+    </a>
+    <a class="card dashboard-shortcut" href="#taskList" aria-label="Buka daftar persetujuan tugas">
       <div class="emoji">✅</div>
       <h3>Approval Desk</h3>
       <p>Tugas menunggu persetujuan</p>
       <div class="stat" id="approvalCount">0 Tugas</div>
-    </div>
-    <div class="card">
+    </a>
+    <a class="card dashboard-shortcut" href="#financeForm" aria-label="Buka Finance Center">
       <div class="emoji">💰</div>
       <h3>Finance Center</h3>
       <p>Ringkasan keuangan dari database Owner</p>
       <div class="stat">Rp 0</div>
-    </div>
+    </a>
   </div>
 
   <div class="card" style="margin-top:25px">
