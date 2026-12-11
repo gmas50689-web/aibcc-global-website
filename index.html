@@ -56,7 +56,18 @@ footer strong{color:white}
  .hero-art{font-size:75px}
  section{padding:55px 6%}
 }
+.owner-auth{max-width:560px;margin:0 auto 28px;padding:25px;background:#fff;border:1px solid #dce6f5;border-radius:16px;box-shadow:0 8px 25px #092b5010}
+.owner-auth h3{color:#102c55;margin-bottom:8px}
+.owner-auth p{color:#65748b;font-size:14px;margin-bottom:15px}
+.owner-auth label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px;color:#243b5c}
+.owner-auth input{width:100%;padding:12px;border:1px solid #ccd7e8;border-radius:8px;font-size:15px}
+.owner-auth button{border:0;border-radius:25px;padding:12px 22px;background:#1264e8;color:white;font-weight:bold;cursor:pointer;margin-top:16px}
+.owner-auth button:disabled{opacity:.6;cursor:wait}
+#ownerAuthStatus{margin-top:13px;font-size:13px;line-height:1.5;color:#40536f;overflow-wrap:anywhere}
+#ownerWorkspace,.owner-only{display:none}
+#ownerLogout{float:right;background:#dce8fa;color:#12345c;border:0;border-radius:20px;padding:8px 14px;cursor:pointer;font-weight:bold}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -123,10 +134,22 @@ footer strong{color:white}
     <h2>AIBCC Global Command Center</h2>
     <p>Pusat kendali dan pengawasan bisnis oleh pemilik.</p>
   </div>
-
+  <div class="owner-auth" id="ownerAuth">
+    <h3>🔐 Login Owner AIBCC Global</h3>
+    <p>Masuk dengan akun Owner yang sudah dibuat. Dashboard operasional hanya terbuka setelah role Owner diverifikasi oleh Supabase.</p>
+    <form id="ownerLoginForm">
+      <label for="ownerEmail">Email Owner</label>
+      <input id="ownerEmail" type="email" autocomplete="username" required placeholder="Email akun Owner">
+      <label for="ownerPassword">Password</label>
+      <input id="ownerPassword" type="password" autocomplete="current-password" required placeholder="Password akun Owner">
+      <button id="ownerLoginButton" type="submit">Masuk ke Dashboard</button>
+    </form>
+    <div id="ownerAuthStatus" role="status" aria-live="polite">Silakan login untuk membuka pusat kendali.</div>
+  </div>
+  <div id="ownerWorkspace">
+    <button id="ownerLogout" type="button">Keluar</button>
   <div class="dashboard-note">
-    MODE DEMO: Data disimpan di browser perangkat ini.
-    Belum terhubung dengan AI otomatis atau database online.
+    STATUS: Login dan verifikasi Owner menggunakan Supabase. Penyimpanan modul operasional masih lokal dan akan diintegrasikan ke database pada tahap berikutnya.
   </div>
 
   <div class="cards">
@@ -182,10 +205,11 @@ footer strong{color:white}
     </form>
     <div id="taskList" style="margin-top:20px"></div>
   </div>
+  </div>
 </section>
 
 
-<section id="operations" class="dashboard">
+<section id="operations" class="dashboard owner-only">
   <div class="section-title">
     <h2>Business Operations Center</h2>
     <p>Pusat pengelolaan operasional AIBCC Global.</p>
@@ -481,7 +505,7 @@ renderOperations();
 
 renderTasks();
 </script>
-</body>
+
 
 <style>
 #product-factory {
@@ -551,7 +575,7 @@ renderTasks();
 }
 </style>
 
-<section id="product-factory">
+<section id="product-factory" class="owner-only">
   <h2>🏭 Product Factory</h2>
   <p class="pf-desc">
     Pusat pengelolaan dan pengembangan produk digital AIBCC Global.
@@ -768,7 +792,7 @@ renderTasks();
 }
 </style>
 
-<section id="marketing-center">
+<section id="marketing-center" class="owner-only">
   <h2>📣 Marketing Center</h2>
   <p>Pusat perencanaan dan pengelolaan promosi AIBCC Global.</p>
 
@@ -960,7 +984,7 @@ renderTasks();
 }
 </style>
 
-<section id="sales-manager">
+<section id="sales-manager" class="owner-only">
   <h2>💼 Sales Manager</h2>
   <p>Pusat pencatatan pelanggan dan transaksi AIBCC Global.</p>
 
@@ -1172,7 +1196,7 @@ renderTasks();
 }
 </style>
 
-<section id="finance-center">
+<section id="finance-center" class="owner-only">
   <h2>💰 Finance Center</h2>
   <p>Pusat pencatatan dan pemantauan keuangan AIBCC Global.</p>
 
@@ -1374,7 +1398,7 @@ renderTasks();
 }
 </style>
 
-<section id="backup-center">
+<section id="backup-center" class="owner-only">
   <h2>🛡️ Backup Center</h2>
   <p>Pusat pencadangan dan pemulihan data AIBCC Global.</p>
 
@@ -1534,5 +1558,43 @@ renderTasks();
 })();
 </script>
 
+<script>
+(function(){
+  const SUPABASE_URL = "https://uaihktmdgvythgraxeir.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO";
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  const form = document.getElementById("ownerLoginForm");
+  const button = document.getElementById("ownerLoginButton");
+  const status = document.getElementById("ownerAuthStatus");
+  const authPanel = document.getElementById("ownerAuth");
+  const workspace = document.getElementById("ownerWorkspace");
+  const protectedSections = document.querySelectorAll(".owner-only");
+  const logoutButton = document.getElementById("ownerLogout");
+  function message(text, type){ status.textContent = text; status.style.color = type === "error" ? "#b42335" : type === "success" ? "#08734b" : "#40536f"; }
+  function setAccess(allowed){ authPanel.style.display = allowed ? "none" : "block"; workspace.style.display = allowed ? "block" : "none"; protectedSections.forEach(section => section.style.display = allowed ? "block" : "none"); }
+  async function verifyOwner(user){
+    const result = await supabaseClient.from("user_roles").select("role").eq("id", user.id).maybeSingle();
+    if(result.error) throw new Error("Gagal memeriksa role Owner: " + result.error.message);
+    if(!result.data || result.data.role !== "owner"){ await supabaseClient.auth.signOut(); throw new Error("Akun ini belum terdaftar sebagai Owner. Akses dashboard ditolak."); }
+    setAccess(true);
+  }
+  form.addEventListener("submit", async function(event){
+    event.preventDefault(); button.disabled = true; button.textContent = "Memverifikasi...";
+    message("Menghubungkan ke Supabase dan memeriksa hak akses...", "info");
+    try{
+      const email = document.getElementById("ownerEmail").value.trim();
+      const password = document.getElementById("ownerPassword").value;
+      const result = await supabaseClient.auth.signInWithPassword({email:email,password:password});
+      if(result.error) throw result.error;
+      await verifyOwner(result.data.user);
+      message("Login berhasil. Role OWNER telah diverifikasi.", "success");
+    }catch(error){ setAccess(false); message(error.message || "Login gagal. Periksa email dan password.", "error"); }
+    finally{ button.disabled = false; button.textContent = "Masuk ke Dashboard"; }
+  });
+  logoutButton.addEventListener("click", async function(){ await supabaseClient.auth.signOut(); setAccess(false); message("Anda telah keluar dari dashboard.", "info"); });
+  supabaseClient.auth.getSession().then(async function(result){ if(result.error || !result.data.session) return; try{ await verifyOwner(result.data.session.user); }catch(error){ setAccess(false); message(error.message, "error"); } });
+  supabaseClient.auth.onAuthStateChange(function(event){ if(event === "SIGNED_OUT") setAccess(false); });
+})();
+</script>
 </body>
 </html>
