@@ -357,7 +357,8 @@ footer strong{color:white}
     const mappings=[["data-product-delete","business_products"],["data-campaign-delete","marketing_campaigns"],["data-finance-delete","finance_transactions"]];
     for(const [attr,table] of mappings){const button=e.target.closest("["+attr+"]");if(button){const {error}=await db().from(table).delete().eq("id",button.getAttribute(attr)).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}}
   });
-  window.aibccSetOwner = async userId => { ownerId=userId; await loadAll(); };
+  window.aibccGetOwnerId = () => ownerId;
+  window.aibccSetOwner = async userId => { ownerId=userId; await loadAll(); if(window.aibccLoadSales) await window.aibccLoadSales(); };
   window.aibccClearOwner = () => { ownerId=null; tasks=[];products=[];campaigns=[];finances=[]; };
 })();
 </script>
@@ -871,47 +872,26 @@ footer strong{color:white}
 
 <script>
 (function () {
-  const key = "aibcc_sales_manager_v1";
   const form = document.getElementById("sm-form");
   const list = document.getElementById("sm-list");
   const total = document.getElementById("sm-total");
   if (!form || !list || !total) return;
 
   let orders = [];
-
-  try {
-    orders = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(orders)) orders = [];
-  } catch (error) {
-    orders = [];
-  }
+  const db = () => window.aibccSupabase;
+  const ownerId = () => window.aibccGetOwnerId && window.aibccGetOwnerId();
 
   function rupiah(value) {
     return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0
-    }).format(value);
-  }
-
-  function save() {
-    try {
-      localStorage.setItem(key, JSON.stringify(orders));
-      return true;
-    } catch (error) {
-      alert("Penyimpanan browser tidak tersedia.");
-      return false;
-    }
+      style: "currency", currency: "IDR", maximumFractionDigits: 0
+    }).format(Number(value || 0));
   }
 
   function render() {
     list.replaceChildren();
-
-    const revenue = orders
+    total.textContent = rupiah(orders
       .filter(order => order.status === "Lunas")
-      .reduce((sum, order) => sum + order.price, 0);
-
-    total.textContent = rupiah(revenue);
+      .reduce((sum, order) => sum + Number(order.total_amount || 0), 0));
 
     if (!orders.length) {
       const empty = document.createElement("p");
@@ -920,68 +900,85 @@ footer strong{color:white}
       return;
     }
 
-    orders.forEach(function (order, index) {
+    orders.forEach(order => {
       const card = document.createElement("div");
       card.className = "sm-item";
-
       const name = document.createElement("strong");
-      name.textContent = order.customer;
-
+      name.textContent = order.customer_name;
       const detail = document.createElement("small");
-      detail.textContent =
-        order.product + " • " + rupiah(order.price) +
-        " • " + order.status;
-
+      detail.textContent = order.product_name + " • " + rupiah(order.total_amount) + " • " + order.status;
       const remove = document.createElement("button");
       remove.className = "sm-delete";
       remove.type = "button";
       remove.textContent = "Hapus Pesanan";
-      remove.dataset.index = index;
-
+      remove.dataset.orderId = order.id;
       card.append(name, detail, remove);
       list.appendChild(card);
     });
   }
 
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
+  window.aibccLoadSales = async function () {
+    if (!db() || !ownerId()) return;
+    const { data, error } = await db().from("sales_orders").select("*")
+      .eq("owner_id", ownerId()).order("created_at", { ascending: false });
+    if (error) {
+      console.error("AIBCC Sales Manager:", error);
+      const note = document.getElementById("ownerAuthStatus");
+      if (note) note.textContent = "Gagal memuat data penjualan: " + error.message;
+      return;
+    }
+    orders = data || [];
+    render();
+  };
 
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!ownerId()) {
+      alert("Silakan login sebagai Owner terlebih dahulu.");
+      return;
+    }
     const customer = document.getElementById("sm-customer").value.trim();
     const product = document.getElementById("sm-product").value.trim();
     const price = Number(document.getElementById("sm-price").value);
     const status = document.getElementById("sm-status").value;
-
-    if (!customer || !product || !Number.isFinite(price) || price < 0) {
-      alert("Periksa kembali data pesanan.");
+    if (!customer || !product || !Number.isFinite(price) || price <= 0) {
+      alert("Periksa kembali nama pelanggan, produk, dan nominal pesanan.");
       return;
     }
-
-    orders.push({ customer, product, price, status });
-
-    if (save()) {
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const { error } = await db().from("sales_orders").insert({
+        owner_id: ownerId(),
+        customer_name: customer,
+        product_name: product,
+        quantity: 1,
+        unit_price: price,
+        total_amount: price,
+        status
+      });
+      if (error) throw error;
       form.reset();
-      render();
-      alert("Pesanan berhasil dicatat!");
-    } else {
-      orders.pop();
+      await window.aibccLoadSales();
+    } catch (error) {
+      alert("Pesanan gagal disimpan: " + error.message);
+    } finally {
+      button.disabled = false;
     }
   });
 
-  list.addEventListener("click", function (event) {
+  list.addEventListener("click", async function (event) {
     const button = event.target.closest(".sm-delete");
-    if (!button) return;
-
-    const index = Number(button.dataset.index);
-    if (!Number.isInteger(index) || index < 0 || index >= orders.length) return;
-
-    if (confirm("Yakin ingin menghapus pesanan ini?")) {
-      const removed = orders.splice(index, 1);
-      if (!save()) orders.splice(index, 0, removed[0]);
-      render();
+    if (!button || !ownerId()) return;
+    if (!confirm("Yakin ingin menghapus pesanan ini?")) return;
+    const { error } = await db().from("sales_orders").delete()
+      .eq("id", button.dataset.orderId).eq("owner_id", ownerId());
+    if (error) {
+      alert("Pesanan gagal dihapus: " + error.message);
+      return;
     }
+    await window.aibccLoadSales();
   });
-
-  render();
 })();
 </script>
 
