@@ -193,7 +193,12 @@ footer strong{color:white}
       <select id="taskAgent"
         style="width:100%;padding:13px;border:1px solid #ccd7e8;border-radius:8px">
         <option value="">Memuat daftar AI Agent...</option>
-      </select>      <button class="btn" type="submit">+ Tambahkan Tugas</button>
+      </select>
+      <label style="display:flex;align-items:center;gap:9px;margin:12px 0;color:#243b5c;font-size:14px">
+        <input id="taskAutoRun" type="checkbox" checked style="width:18px;height:18px">
+        Jalankan AI otomatis setelah tugas dibuat
+      </label>
+      <button class="btn" type="submit">+ Tambahkan Tugas</button>
     </form>
     <p id="taskFormStatus" role="status" style="margin:10px 0;color:#526078"></p>
     <div id="taskList" style="margin-top:20px"></div>
@@ -346,6 +351,12 @@ footer strong{color:white}
       el("taskInput").value="";
       if(status){status.style.color="#16803c";status.textContent="Tugas berhasil ditambahkan. Klik Jalankan AI pada tugas untuk memprosesnya.";}
       await loadAll();
+      const autoRun = el("taskAutoRun");
+      if (!autoRun || autoRun.checked) {
+        const runButton = el("taskList").querySelector('[data-task-approve="' + data.id + '"]');
+        if (runButton) runButton.click();
+        if(status){status.style.color="#174a8b";status.textContent="Tugas tersimpan. AI sedang dijalankan otomatis...";}
+      }
     }catch(error){
       console.error("AIBCC tambah tugas:",error);
       if(status){status.style.color="#b42335";status.textContent="Tugas gagal disimpan: "+(error.message||String(error));}
