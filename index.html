@@ -584,7 +584,7 @@ footer strong{color:white}
     backupButton.textContent = "Menyiapkan backup...";
     if (status) status.textContent = "Mengambil data akun Owner dari Supabase...";
     try {
-      const tables = ["ai_agents", "ai_tasks", "business_products", "marketing_campaigns", "finance_transactions", "sales_orders"];
+      const tables = ["ai_agents", "ai_tasks", "business_products", "marketing_campaigns", "finance_transactions", "sales_orders", "payout_destinations", "withdrawal_requests"];
       const backupData = {};
       for (const table of tables) {
         let query = db().from(table).select("*");
@@ -595,7 +595,7 @@ footer strong{color:white}
       }
       const backup = {
         app: "AIBCC Global",
-        format_version: 2,
+        format_version: 3,
         created_at: new Date().toISOString(),
         owner_id: ownerId,
         data: backupData
