@@ -18,6 +18,9 @@ const agentGuidance: Record<string, string> = {
 };
 
 Deno.serve(async (req: Request) => {
+  let failureClient: any = null;
+  let failureTaskId = "";
+  let failureOwnerId = "";
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
   if (req.method !== "POST") {
     return new Response(JSON.stringify({ error: "Gunakan metode POST." }), {
@@ -46,6 +49,7 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    failureClient = supabase;
     const { data: userData, error: userError } = await supabase.auth.getUser(token);
     if (userError || !userData.user) throw new Error("Sesi login tidak valid.");
 
@@ -57,8 +61,10 @@ Deno.serve(async (req: Request) => {
       });
     }
 
+    failureOwnerId = userData.user.id;
     const body = await req.json();
     const taskId = String(body.task_id || "");
+    failureTaskId = taskId;
     if (!taskId) throw new Error("task_id wajib diisi.");
 
     const { data: task, error: taskError } = await supabase
@@ -67,7 +73,7 @@ Deno.serve(async (req: Request) => {
     if (taskError || !task) throw new Error("Tugas tidak ditemukan atau bukan milik Owner.");
 
     await supabase.from("ai_tasks")
-      .update({ status: "Diproses", updated_at: new Date().toISOString() })
+      .update({ status: "in_progress", updated_at: new Date().toISOString() })
       .eq("id", taskId).eq("owner_id", userData.user.id);
 
     const guidance = agentGuidance[task.agent_key] || "Bertindak sebagai asisten AI bisnis profesional.";
@@ -104,16 +110,20 @@ Deno.serve(async (req: Request) => {
     if (!result) throw new Error("AI tidak mengembalikan hasil. Coba ulangi tugas.");
 
     const { error: saveError } = await supabase.from("ai_tasks").update({
-      status: "Selesai",
+      status: "review",
       result,
       updated_at: new Date().toISOString(),
     }).eq("id", taskId).eq("owner_id", userData.user.id);
     if (saveError) throw saveError;
 
-    return new Response(JSON.stringify({ success: true, status: "Selesai", result }), {
+    return new Response(JSON.stringify({ success: true, status: "review", result }), {
       headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
   } catch (error) {
+    if (failureClient && failureTaskId && failureOwnerId) {
+      await failureClient.from("ai_tasks").update({ status: "rejected", updated_at: new Date().toISOString() })
+        .eq("id", failureTaskId).eq("owner_id", failureOwnerId);
+    }
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Terjadi kesalahan." }), {
       status: 400, headers: { ...corsHeaders, "Content-Type": "application/json" },
     });
