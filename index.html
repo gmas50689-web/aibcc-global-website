@@ -496,7 +496,9 @@ footer strong{color:white}
       const tables = ["ai_agents", "ai_tasks", "business_products", "marketing_campaigns", "finance_transactions", "sales_orders"];
       const backupData = {};
       for (const table of tables) {
-        const { data, error } = await db().from(table).select("*").eq("owner_id", ownerId);
+        let query = db().from(table).select("*");
+        if (table !== "ai_agents") query = query.eq("owner_id", ownerId);
+        const { data, error } = await query;
         if (error) throw new Error("Gagal mencadangkan " + table + ": " + error.message);
         backupData[table] = data || [];
       }
