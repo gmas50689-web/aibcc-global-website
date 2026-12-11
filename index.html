@@ -876,5 +876,21 @@ footer strong{color:white}
   supabaseClient.auth.onAuthStateChange(function(event){ if(event === "SIGNED_OUT") { window.aibccClearOwner(); setAccess(false); } });
 })();
 </script>
+
+<script>
+/* Dashboard shortcut navigation: handle clicks explicitly and scroll to each module. */
+document.addEventListener("click", function(event) {
+  const shortcut = event.target.closest("a.dashboard-shortcut");
+  if (!shortcut) return;
+  const href = shortcut.getAttribute("href");
+  const target = href ? document.querySelector(href) : null;
+  if (!target) return;
+  event.preventDefault();
+  target.scrollIntoView({ behavior: "smooth", block: "start" });
+  if (window.history && window.history.replaceState) {
+    window.history.replaceState(null, "", href);
+  }
+}, true);
+</script>
 </body>
 </html>
