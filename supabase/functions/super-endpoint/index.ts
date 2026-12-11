@@ -65,17 +65,34 @@ Deno.serve(async (req: Request) => {
     const body = await req.json();
     const taskId = String(body.task_id || "");
     failureTaskId = taskId;
-    if (!taskId) throw new Error("task_id wajib diisi.");
+    if (!taskId || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(taskId)) {
+      throw new Error("ID tugas tidak valid.");
+    }
 
     const { data: task, error: taskError } = await supabase
       .from("ai_tasks").select("*").eq("id", taskId)
       .eq("owner_id", userData.user.id).maybeSingle();
     if (taskError || !task) throw new Error("Tugas tidak ditemukan atau bukan milik Owner.");
+    if (!["pending", "rejected"].includes(task.status)) {
+      return new Response(JSON.stringify({ error: "Tugas tidak dapat dijalankan pada status saat ini." }), {
+        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+    if (String(task.title || "").length > 200 || String(task.instruction || "").length > 16000) {
+      throw new Error("Judul atau instruksi tugas terlalu panjang. Batasi judul 200 dan instruksi 16.000 karakter.");
+    }
 
-    const { error: startError } = await supabase.from("ai_tasks")
+    // Klaim tugas secara atomik agar tugas yang sama tidak diproses dua kali.
+    const { data: claimedTask, error: startError } = await supabase.from("ai_tasks")
       .update({ status: "in_progress", updated_at: new Date().toISOString() })
-      .eq("id", taskId).eq("owner_id", userData.user.id);
+      .eq("id", taskId).eq("owner_id", userData.user.id)
+      .in("status", ["pending", "rejected"]).select("id").maybeSingle();
     if (startError) throw startError;
+    if (!claimedTask) {
+      return new Response(JSON.stringify({ error: "Tugas sudah diproses atau statusnya telah berubah. Muat ulang daftar tugas." }), {
+        status: 409, headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
 
     const guidance = agentGuidance[task.agent_key] || "Bertindak sebagai asisten AI bisnis profesional.";
     const prompt = [
@@ -126,7 +143,7 @@ Deno.serve(async (req: Request) => {
     if (failureClient && failureTaskId && failureOwnerId) {
       const { error: resetError } = await failureClient.from("ai_tasks")
         .update({ status: "pending", updated_at: new Date().toISOString() })
-        .eq("id", failureTaskId).eq("owner_id", failureOwnerId);
+        .eq("id", failureTaskId).eq("owner_id", failureOwnerId).eq("status", "in_progress");
       if (resetError) console.error("Gagal mengembalikan status tugas:", resetError);
     }
     return new Response(JSON.stringify({ error: error instanceof Error ? error.message : "Terjadi kesalahan." }), {
