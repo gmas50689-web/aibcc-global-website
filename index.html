@@ -185,7 +185,7 @@ footer strong{color:white}
       <div class="emoji">💰</div>
       <h3>Finance Center</h3>
       <p>Ringkasan keuangan dari database Owner</p>
-      <div class="stat">Rp 0</div>
+      <div class="stat" id="dashboardFinanceBalance">Rp 0</div>
     </a>
   </div>
 
@@ -346,6 +346,8 @@ footer strong{color:white}
     el("marketingList").innerHTML = campaigns.map(c => '<p style="padding:8px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><br>'+safe(c.content)+'<br><button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></p>').join("") || "<p>Belum ada kampanye.</p>";
     const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
+    const dashboardBalance = el("dashboardFinanceBalance");
+    if (dashboardBalance) dashboardBalance.textContent = rupiah(income-expense);
     el("financeSummary").innerHTML = '<p>Pemasukan: <b>'+rupiah(income)+'</b></p><p>Pengeluaran: <b>'+rupiah(expense)+'</b></p><p>Saldo: <b>'+rupiah(income-expense)+'</b></p>';
     el("financeList").innerHTML = finances.map(f=>'<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(f.description)+' ('+safe(f.type)+') — '+rupiah(f.amount)+' <button type="button" data-finance-delete="'+safe(f.id)+'">Hapus</button></p>').join("") || "<p>Belum ada transaksi.</p>";
   }
