@@ -152,6 +152,14 @@ footer strong{color:white}
     STATUS: Login Owner dan modul operasional utama terhubung ke Supabase.
   </div>
 
+  <div class="card" style="margin:18px 0">
+    <h3>🩺 Pemeriksaan Kesehatan Sistem</h3>
+    <p style="color:#65748b;margin:8px 0 12px">Pemeriksaan baca database menggunakan sesi Owner aktif. Pemeriksaan ini tidak mengubah atau menghapus data.</p>
+    <button id="systemHealthCheck" type="button" class="btn">Periksa Koneksi dan Database</button>
+    <p id="systemHealthStatus" role="status" aria-live="polite" style="margin-top:12px;white-space:pre-wrap"></p>
+    <div id="systemHealthResults" style="margin-top:8px"></div>
+  </div>
+
   <div class="cards">
     <div class="card">
       <div class="emoji">🤖</div>
@@ -536,6 +544,52 @@ footer strong{color:white}
     const mappings=[["data-product-delete","business_products"],["data-campaign-delete","marketing_campaigns"],["data-finance-delete","finance_transactions"]];
     for(const [attr,table] of mappings){const button=e.target.closest("["+attr+"]");if(button){const {error}=await db().from(table).delete().eq("id",button.getAttribute(attr)).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}}
   });
+  const healthButton = el("systemHealthCheck");
+  if (healthButton) healthButton.addEventListener("click", async () => {
+    const status = el("systemHealthStatus");
+    const results = el("systemHealthResults");
+    if (!ownerId || !db()) {
+      if (status) status.textContent = "Sesi Owner belum aktif. Silakan login kembali.";
+      return;
+    }
+    healthButton.disabled = true;
+    healthButton.textContent = "Memeriksa...";
+    if (status) status.textContent = "Menjalankan pemeriksaan baca database. Tidak ada data yang diubah.";
+    if (results) results.replaceChildren();
+    const checks = [
+      { name: "Daftar AI Agent", table: "ai_agents", column: "agent_key", shared: true },
+      { name: "AI Task Center", table: "ai_tasks" },
+      { name: "Product Factory", table: "business_products" },
+      { name: "Marketing Center", table: "marketing_campaigns" },
+      { name: "Finance Center", table: "finance_transactions" },
+      { name: "Sales Manager", table: "sales_orders" }
+    ];
+    let passed = 0;
+    for (const check of checks) {
+      const item = document.createElement("p");
+      item.style.cssText = "padding:8px;margin:5px 0;border-radius:7px;background:#f3f7ff";
+      try {
+        let query = db().from(check.table).select(check.column || "id").limit(1);
+        if (!check.shared) query = query.eq("owner_id", ownerId);
+        const { error } = await query;
+        if (error) throw error;
+        item.textContent = "✓ " + check.name + ": akses baca berhasil";
+        item.style.color = "#176b3a";
+        passed++;
+      } catch (error) {
+        item.textContent = "✕ " + check.name + ": " + (error.message || "pemeriksaan gagal");
+        item.style.color = "#b42335";
+      }
+      if (results) results.appendChild(item);
+    }
+    const completedAt = new Date().toLocaleString("id-ID");
+    if (status) status.textContent = passed === checks.length
+      ? "Pemeriksaan selesai: " + passed + "/" + checks.length + " tabel dapat dibaca. Waktu: " + completedAt + ". Catatan: ini belum menguji izin tulis atau isolasi antar-Owner."
+      : "Pemeriksaan selesai: " + passed + "/" + checks.length + " tabel dapat dibaca. Periksa pesan pada daftar di atas. Waktu: " + completedAt + ".";
+    healthButton.disabled = false;
+    healthButton.textContent = "Periksa Ulang Koneksi dan Database";
+  });
+
   window.aibccGetOwnerId = () => ownerId;
   window.aibccSetOwner = async userId => { ownerId=userId; await loadAll(); if(window.aibccLoadSales) await window.aibccLoadSales(); };
   window.aibccClearOwner = () => { ownerId=null; tasks=[];products=[];campaigns=[];finances=[]; };
