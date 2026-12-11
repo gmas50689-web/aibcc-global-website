@@ -202,6 +202,14 @@ footer strong{color:white}
     </form>
     <p id="taskFormStatus" role="status" style="margin:10px 0;color:#526078"></p>
     <div id="taskList" style="margin-top:20px"></div>
+  <div class="card" style="margin-top:25px;border:2px solid #1264e8">
+    <h3>🚀 AI Business Launch Workflow</h3>
+    <p style="color:#65748b;margin:8px 0 14px">Jalankan rangkaian kerja beberapa AI Agent secara berurutan. Hasil setiap tahap diteruskan sebagai konteks ke tahap berikutnya dan seluruh hasil tetap menunggu persetujuan Owner.</p>
+    <form id="businessWorkflowForm">
+      <textarea id="businessWorkflowGoal" required minlength="12" placeholder="Contoh: Rancang dan siapkan peluncuran produk e-book IPA kelas 7 untuk dijual secara digital." style="width:100%;min-height:105px;padding:12px;border:1px solid #ccd7e8;border-radius:8px"></textarea>
+      <button id="businessWorkflowButton" class="btn" type="submit">Jalankan Alur Kerja AI</button>
+    </form>
+    <p id="businessWorkflowStatus" role="status" aria-live="polite" style="margin-top:12px;white-space:pre-wrap"></p>
   </div>
   </div>
 </section>
@@ -332,6 +340,65 @@ footer strong{color:white}
     el("financeSummary").innerHTML = '<p>Pemasukan: <b>'+rupiah(income)+'</b></p><p>Pengeluaran: <b>'+rupiah(expense)+'</b></p><p>Saldo: <b>'+rupiah(income-expense)+'</b></p>';
     el("financeList").innerHTML = finances.map(f=>'<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(f.description)+' ('+safe(f.type)+') — '+rupiah(f.amount)+' <button type="button" data-finance-delete="'+safe(f.id)+'">Hapus</button></p>').join("") || "<p>Belum ada transaksi.</p>";
   }
+  const workflowForm = el("businessWorkflowForm");
+  if (workflowForm) workflowForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    if (!ownerId || !db()) return;
+    const goal = el("businessWorkflowGoal").value.trim();
+    const button = el("businessWorkflowButton");
+    const status = el("businessWorkflowStatus");
+    const stages = [
+      {key:"researcher", title:"Riset pasar dan validasi peluang"},
+      {key:"product", title:"Rancangan produk dan penawaran"},
+      {key:"content", title:"Materi konten dan kampanye pemasaran"},
+      {key:"seo", title:"Optimasi SEO dan distribusi digital"},
+      {key:"sales", title:"Strategi penjualan dan tindak lanjut pelanggan"},
+      {key:"ceo", title:"Evaluasi akhir dan prioritas eksekusi CEO"}
+    ];
+    button.disabled = true;
+    button.textContent = "Alur kerja sedang berjalan...";
+    let previous = "";
+    const completed = [];
+    try {
+      for (let i = 0; i < stages.length; i++) {
+        const stage = stages[i];
+        status.textContent = "Tahap " + (i+1) + "/" + stages.length + ": " + stage.title + "\nSedang diproses...";
+        const instruction = [
+          "Tujuan bisnis Owner: " + goal,
+          "Anda menjalankan tahap " + (i+1) + " dari " + stages.length + " dalam alur kerja bisnis AIBCC Global.",
+          "Fokus tahap ini: " + stage.title + ".",
+          "Berikan keluaran konkret, terstruktur, realistis, dan dapat ditindaklanjuti. Tandai asumsi dan data yang belum tersedia. Jangan mengklaim tindakan eksternal telah dilakukan.",
+          previous ? "HASIL TAHAP SEBELUMNYA (gunakan sebagai konteks, jangan salin mentah):\n" + previous.slice(0,6500) : "Ini adalah tahap awal. Mulailah dengan riset dan asumsi yang dinyatakan jelas."
+        ].join("\n\n");
+        const {data:task,error:insertError} = await db().from("ai_tasks").insert({
+          owner_id:ownerId, agent_key:stage.key, title:"Workflow: " + stage.title + " — " + goal.slice(0,90),
+          instruction, status:"pending"
+        }).select().single();
+        if (insertError) throw new Error("Gagal membuat tugas " + stage.key + ": " + insertError.message);
+        const {data,error} = await db().functions.invoke("super-endpoint",{body:{task_id:task.id}});
+        if (error) {
+          let detail = error.message || "Pemanggilan AI gagal.";
+          try { if(error.context && typeof error.context.json === "function"){const body=await error.context.json();if(body?.error)detail=body.error;} } catch (_) {}
+          throw new Error("Agent " + stage.key + " gagal: " + detail);
+        }
+        if (!data?.success || !data?.result) throw new Error("Agent " + stage.key + " tidak mengembalikan hasil yang valid.");
+        previous = data.result;
+        completed.push(stage.title);
+        status.textContent = "Selesai " + completed.length + "/" + stages.length + " tahap.\n✓ " + completed.join("\n✓ ");
+      }
+      status.textContent = "ALUR KERJA SELESAI. " + stages.length + " hasil AI sudah tersimpan dan menunggu persetujuan Owner.\n\n✓ " + completed.join("\n✓ ");
+      status.style.color = "#176b3a";
+      el("businessWorkflowGoal").value = "";
+      await loadAll();
+    } catch (error) {
+      status.textContent = "Alur kerja berhenti setelah " + completed.length + "/" + stages.length + " tahap.\n" + (error.message || String(error)) + "\nTugas yang sudah selesai tetap tersimpan di Task Center.";
+      status.style.color = "#b42335";
+      await loadAll();
+    } finally {
+      button.disabled = false;
+      button.textContent = "Jalankan Alur Kerja AI";
+    }
+  });
   el("taskForm").addEventListener("submit",async e=>{
     e.preventDefault();
     const form=e.currentTarget, button=form.querySelector('button[type="submit"]');
