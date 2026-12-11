@@ -56,7 +56,18 @@ footer strong{color:white}
  .hero-art{font-size:75px}
  section{padding:55px 6%}
 }
+.owner-auth{max-width:560px;margin:0 auto 28px;padding:25px;background:#fff;border:1px solid #dce6f5;border-radius:16px;box-shadow:0 8px 25px #092b5010}
+.owner-auth h3{color:#102c55;margin-bottom:8px}
+.owner-auth p{color:#65748b;font-size:14px;margin-bottom:15px}
+.owner-auth label{display:block;font-size:13px;font-weight:700;margin:12px 0 6px;color:#243b5c}
+.owner-auth input{width:100%;padding:12px;border:1px solid #ccd7e8;border-radius:8px;font-size:15px}
+.owner-auth button{border:0;border-radius:25px;padding:12px 22px;background:#1264e8;color:white;font-weight:bold;cursor:pointer;margin-top:16px}
+.owner-auth button:disabled{opacity:.6;cursor:wait}
+#ownerAuthStatus{margin-top:13px;font-size:13px;line-height:1.5;color:#40536f;overflow-wrap:anywhere}
+#ownerWorkspace,.owner-only{display:none}
+#ownerLogout{float:right;background:#dce8fa;color:#12345c;border:0;border-radius:20px;padding:8px 14px;cursor:pointer;font-weight:bold}
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
 
@@ -123,10 +134,22 @@ footer strong{color:white}
     <h2>AIBCC Global Command Center</h2>
     <p>Pusat kendali dan pengawasan bisnis oleh pemilik.</p>
   </div>
-
+  <div class="owner-auth" id="ownerAuth">
+    <h3>🔐 Login Owner AIBCC Global</h3>
+    <p>Masuk dengan akun Owner yang sudah dibuat. Dashboard operasional hanya terbuka setelah role Owner diverifikasi oleh Supabase.</p>
+    <form id="ownerLoginForm">
+      <label for="ownerEmail">Email Owner</label>
+      <input id="ownerEmail" type="email" autocomplete="username" required placeholder="Email akun Owner">
+      <label for="ownerPassword">Password</label>
+      <input id="ownerPassword" type="password" autocomplete="current-password" required placeholder="Password akun Owner">
+      <button id="ownerLoginButton" type="submit">Masuk ke Dashboard</button>
+    </form>
+    <div id="ownerAuthStatus" role="status" aria-live="polite">Silakan login untuk membuka pusat kendali.</div>
+  </div>
+  <div id="ownerWorkspace">
+    <button id="ownerLogout" type="button">Keluar</button>
   <div class="dashboard-note">
-    MODE DEMO: Data disimpan di browser perangkat ini.
-    Belum terhubung dengan AI otomatis atau database online.
+    STATUS: Login Owner dan modul operasional utama terhubung ke Supabase.
   </div>
 
   <div class="cards">
@@ -169,23 +192,16 @@ footer strong{color:white}
         style="width:100%;padding:13px;margin:15px 0;border:1px solid #ccd7e8;border-radius:8px">
       <select id="taskAgent"
         style="width:100%;padding:13px;border:1px solid #ccd7e8;border-radius:8px">
-        <option>AI CEO Assistant</option>
-        <option>AI Market Researcher</option>
-        <option>AI Product Creator</option>
-        <option>AI Graphic Designer</option>
-        <option>AI Content Creator</option>
-        <option>AI SEO Specialist</option>
-        <option>AI Sales Manager</option>
-        <option>AI Finance Analyst</option>
-      </select>
-      <button class="btn" type="submit">+ Tambahkan Tugas</button>
+        <option value="">Memuat daftar AI Agent...</option>
+      </select>      <button class="btn" type="submit">+ Tambahkan Tugas</button>
     </form>
     <div id="taskList" style="margin-top:20px"></div>
+  </div>
   </div>
 </section>
 
 
-<section id="operations" class="dashboard">
+<section id="operations" class="dashboard owner-only">
   <div class="section-title">
     <h2>Business Operations Center</h2>
     <p>Pusat pengelolaan operasional AIBCC Global.</p>
@@ -258,230 +274,101 @@ footer strong{color:white}
 </footer>
 
 <script>
-const agents = [
- "AI CEO Assistant",
- "AI Market Researcher",
- "AI Product Creator",
- "AI Graphic Designer",
- "AI Content Creator",
- "AI SEO Specialist",
- "AI Sales Manager",
- "AI Finance Analyst"
-];
-
-let tasks = JSON.parse(
- localStorage.getItem("aibcc_tasks") || "[]"
-);
-
-const team = document.getElementById("aiTeam");
-const list = document.getElementById("taskList");
-
-team.innerHTML = agents.map(name =>
- `<p style="padding:10px;border-bottom:1px solid #eee">
-   🤖 ${name} — <b>Siap menerima tugas</b>
-  </p>`
-).join("");
-
-function saveTasks() {
- localStorage.setItem("aibcc_tasks", JSON.stringify(tasks));
- renderTasks();
-}
-
-function renderTasks() {
- list.innerHTML = tasks.length
- ? tasks.map((task,i) => `
-   <div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px">
-    <b>${task.name.replace(/</g,"&lt;")}</b>
-    <p>${task.agent}</p>
-    <p>Status: <b>${task.status}</b></p>
-    <button onclick="approveTask(${i})">Setujui</button>
-    <button onclick="deleteTask(${i})">Hapus</button>
-   </div>
- `).join("")
- : "<p>Belum ada tugas.</p>";
-
- document.getElementById("taskCount").textContent =
- tasks.length + " Tugas";
-
- document.getElementById("approvalCount").textContent =
- tasks.filter(t => t.status === "Menunggu").length + " Tugas";
-}
-
-document.getElementById("taskForm").addEventListener("submit",e => {
- e.preventDefault();
-
- tasks.push({
-  name: document.getElementById("taskInput").value,
-  agent: document.getElementById("taskAgent").value,
-  status: "Menunggu"
- });
-
- document.getElementById("taskInput").value = "";
- saveTasks();
-});
-
-function approveTask(i) {
- tasks[i].status = "Disetujui";
- saveTasks();
-}
-
-function deleteTask(i) {
- tasks.splice(i,1);
- saveTasks();
-}
-
-// DATA OPERASIONAL AIBCC GLOBAL
-let products = JSON.parse(localStorage.getItem("aibcc_products") || "[]");
-let campaigns = JSON.parse(localStorage.getItem("aibcc_campaigns") || "[]");
-let finances = JSON.parse(localStorage.getItem("aibcc_finances") || "[]");
-
-const rupiah = n => "Rp " + Number(n).toLocaleString("id-ID");
-
-const safe = s => String(s).replace(/[&<>"']/g, c => ({
- "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
-}[c]));
-
-function saveOperations() {
- localStorage.setItem("aibcc_products",JSON.stringify(products));
- localStorage.setItem("aibcc_campaigns",JSON.stringify(campaigns));
- localStorage.setItem("aibcc_finances",JSON.stringify(finances));
- renderOperations();
-}
-
-// PRODUK DIGITAL
-document.getElementById("productForm").addEventListener("submit",e=>{
- e.preventDefault();
- products.push({
-  name:document.getElementById("productName").value,
-  price:Number(document.getElementById("productPrice").value)
- });
- e.target.reset();
- saveOperations();
-});
-
-function deleteProduct(i){
- products.splice(i,1);
- saveOperations();
-}
-
-// PEMASARAN
-document.getElementById("marketingForm").addEventListener("submit",e=>{
- e.preventDefault();
- campaigns.push({
-  name:document.getElementById("campaignName").value,
-  content:document.getElementById("campaignContent").value
- });
- e.target.reset();
- saveOperations();
-});
-
-function deleteCampaign(i){
- campaigns.splice(i,1);
- saveOperations();
-}
-
-// KEUANGAN
-document.getElementById("financeForm").addEventListener("submit",e=>{
- e.preventDefault();
- finances.push({
-  type:document.getElementById("financeType").value,
-  desc:document.getElementById("financeDesc").value,
-  amount:Number(document.getElementById("financeAmount").value)
- });
- e.target.reset();
- saveOperations();
-});
-
-function deleteFinance(i){
- finances.splice(i,1);
- saveOperations();
-}
-
-// TAMPILKAN DATA
-function renderOperations(){
- document.getElementById("productList").innerHTML =
- products.map((p,i)=>`
- <p style="padding:8px;border-bottom:1px solid #ddd">
- ${safe(p.name)} — ${rupiah(p.price)}
- <button type="button" onclick="deleteProduct(${i})">Hapus</button>
- </p>`).join("") || "<p>Belum ada produk.</p>";
-
- document.getElementById("marketingList").innerHTML =
- campaigns.map((c,i)=>`
- <p style="padding:8px;border-bottom:1px solid #ddd">
- <b>${safe(c.name)}</b><br>${safe(c.content)}
- <button type="button" onclick="deleteCampaign(${i})">Hapus</button>
- </p>`).join("") || "<p>Belum ada kampanye.</p>";
-
- const income = finances.filter(x=>x.type==="income")
-  .reduce((s,x)=>s+x.amount,0);
- const expense = finances.filter(x=>x.type==="expense")
-  .reduce((s,x)=>s+x.amount,0);
-
- document.getElementById("financeSummary").innerHTML =
- `<p>Pemasukan: <b>${rupiah(income)}</b></p>
- <p>Pengeluaran: <b>${rupiah(expense)}</b></p>
- <p>Saldo: <b>${rupiah(income-expense)}</b></p>`;
-
- document.getElementById("financeList").innerHTML =
- finances.map((f,i)=>`
- <p style="padding:8px;border-bottom:1px solid #ddd">
- ${safe(f.desc)} — ${rupiah(f.amount)}
- <button type="button" onclick="deleteFinance(${i})">Hapus</button>
- </p>`).join("");
-}
-
-// BACKUP DATA
-document.getElementById("exportBackup").addEventListener("click",()=>{
- const data = {
-  tasks,products,campaigns,finances,
-  backupDate:new Date().toISOString()
- };
- const blob = new Blob([JSON.stringify(data,null,2)],{
-  type:"application/json"
- });
- const url = URL.createObjectURL(blob);
- const a = document.createElement("a");
- a.href = url;
- a.download = "AIBCC-Global-Backup.json";
- a.click();
- URL.revokeObjectURL(url);
-});
-
-document.getElementById("importBackup").addEventListener("change",async e=>{
- const file=e.target.files[0];
- if(!file)return;
-
- try{
-  const data=JSON.parse(await file.text());
-  if(!data || !Array.isArray(data.tasks) ||
-     !Array.isArray(data.products) ||
-     !Array.isArray(data.campaigns) ||
-     !Array.isArray(data.finances)){
-   throw new Error("Format backup tidak sesuai");
+(function(){
+  const db = () => window.aibccSupabase;
+  let ownerId = null;
+  let tasks = [], products = [], campaigns = [], finances = [];
+  const el = id => document.getElementById(id);
+  const safe = value => String(value ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+  const rupiah = value => "Rp " + Number(value || 0).toLocaleString("id-ID");
+  const showError = error => {
+    console.error("AIBCC database:", error);
+    const target = el("ownerAuthStatus");
+    if (target) { target.textContent = "Koneksi database bermasalah: " + (error.message || error); target.style.color = "#b42335"; }
+  };
+  async function loadRows(table, order="created_at") {
+    const {data,error} = await db().from(table).select("*").eq("owner_id", ownerId).order(order,{ascending:false});
+    if(error) throw error;
+    return data || [];
   }
-
-  if(!confirm("Pulihkan backup? Data operasional saat ini akan diganti."))return;
-
-  tasks=data.tasks;
-  products=data.products;
-  campaigns=data.campaigns;
-  finances=data.finances;
-
-  saveTasks();
-  saveOperations();
-  document.getElementById("backupMessage").textContent="Backup berhasil dipulihkan.";
- }catch(err){
-  document.getElementById("backupMessage").textContent="File backup tidak valid.";
- }
- e.target.value="";
-});
-
-renderOperations();
-
-renderTasks();
+  async function loadAll() {
+    if(!db() || !ownerId) return;
+    try {
+      const results = await Promise.all([
+        db().from("ai_agents").select("*").order("agent_key"),
+        loadRows("ai_tasks"),
+        loadRows("business_products"),
+        loadRows("marketing_campaigns"),
+        loadRows("finance_transactions")
+      ]);
+      const [agentResult, taskRows, productRows, campaignRows, financeRows] = results;
+      if(agentResult.error) throw agentResult.error;
+      const agents = agentResult.data || [];
+      tasks = taskRows; products = productRows; campaigns = campaignRows; finances = financeRows;
+      el("aiTeam").innerHTML = agents.map(a => '<p style="padding:10px;border-bottom:1px solid #eee">🤖 '+safe(a.name)+' — <b>'+safe(a.status)+'</b></p>').join("") || "<p>Belum ada agent.</p>";
+      const select = el("taskAgent");
+      select.innerHTML = agents.map(a => '<option value="'+safe(a.agent_key)+'">'+safe(a.name)+'</option>').join("");
+      renderTasks(); renderOperations();
+      const note = document.querySelector(".dashboard-note");
+      if(note) note.textContent = "STATUS: Terhubung ke Supabase. Data tugas, produk, pemasaran, dan keuangan dimuat dari database Owner.";
+    } catch(error) { showError(error); }
+  }
+  function renderTasks() {
+    el("taskList").innerHTML = tasks.map(t => '<div style="padding:15px;margin-bottom:10px;background:#f3f7ff;border-radius:10px"><b>'+safe(t.title)+'</b><p>Agent: '+safe(t.agent_key)+'</p><p>Status: <b>'+safe(t.status)+'</b></p>'+(t.result ? '<div style="white-space:pre-wrap;background:#fff;padding:12px;border-radius:8px;margin:10px 0">'+safe(t.result)+'</div>' : '')+'<button type="button" data-task-approve="'+safe(t.id)+'" '+(["Diproses","Selesai"].includes(t.status)?"disabled":"")+'>Jalankan AI</button> <button type="button" data-task-delete="'+safe(t.id)+'">Hapus</button></div>').join("") || "<p>Belum ada tugas.</p>";
+    el("taskCount").textContent = tasks.length+" Tugas";
+    el("approvalCount").textContent = tasks.filter(t => ["Menunggu","pending"].includes(t.status)).length+" Tugas";
+  }
+  function renderOperations() {
+    el("productList").innerHTML = products.map(p => '<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(p.name)+' — '+rupiah(p.price)+' <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></p>').join("") || "<p>Belum ada produk.</p>";
+    el("marketingList").innerHTML = campaigns.map(c => '<p style="padding:8px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><br>'+safe(c.content)+'<br><button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></p>').join("") || "<p>Belum ada kampanye.</p>";
+    const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
+    const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
+    el("financeSummary").innerHTML = '<p>Pemasukan: <b>'+rupiah(income)+'</b></p><p>Pengeluaran: <b>'+rupiah(expense)+'</b></p><p>Saldo: <b>'+rupiah(income-expense)+'</b></p>';
+    el("financeList").innerHTML = finances.map(f=>'<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(f.description)+' ('+safe(f.type)+') — '+rupiah(f.amount)+' <button type="button" data-finance-delete="'+safe(f.id)+'">Hapus</button></p>').join("") || "<p>Belum ada transaksi.</p>";
+  }
+  el("taskForm").addEventListener("submit",async e=>{
+    e.preventDefault(); if(!ownerId) return;
+    const title=el("taskInput").value.trim(), agent_key=el("taskAgent").value;
+    const {error}=await db().from("ai_tasks").insert({owner_id:ownerId,agent_key,title,instruction:title,status:"Menunggu"});
+    if(error) return showError(error);
+    el("taskInput").value=""; await loadAll();
+  });
+  el("taskList").addEventListener("click",async e=>{
+    const approve=e.target.closest("[data-task-approve]"), remove=e.target.closest("[data-task-delete]");
+    if(approve){
+      approve.disabled=true;
+      approve.textContent="Memproses...";
+      const {error}=await db().functions.invoke("ai-agent",{body:{task_id:approve.dataset.taskApprove}});
+      if(error){showError(error);approve.disabled=false;approve.textContent="Coba Jalankan Lagi";return;}
+      await loadAll();
+    }
+    if(remove){const {error}=await db().from("ai_tasks").delete().eq("id",remove.dataset.taskDelete).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();}
+  });
+  el("productForm").addEventListener("submit",async e=>{
+    e.preventDefault(); if(!ownerId)return;
+    const {error}=await db().from("business_products").insert({owner_id:ownerId,name:el("productName").value.trim(),price:Number(el("productPrice").value),status:"draft"});
+    if(error)return showError(error);e.target.reset();await loadAll();
+  });
+  el("marketingForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!ownerId)return;
+    const {error}=await db().from("marketing_campaigns").insert({owner_id:ownerId,title:el("campaignName").value.trim(),content:el("campaignContent").value.trim(),status:"planned"});
+    if(error)return showError(error);e.target.reset();await loadAll();
+  });
+  el("financeForm").addEventListener("submit",async e=>{
+    e.preventDefault();if(!ownerId)return;
+    const {error}=await db().from("finance_transactions").insert({owner_id:ownerId,type:el("financeType").value,description:el("financeDesc").value.trim(),amount:Number(el("financeAmount").value)});
+    if(error)return showError(error);e.target.reset();await loadAll();
+  });
+  document.addEventListener("click",async e=>{
+    const mappings=[["data-product-delete","business_products"],["data-campaign-delete","marketing_campaigns"],["data-finance-delete","finance_transactions"]];
+    for(const [attr,table] of mappings){const button=e.target.closest("["+attr+"]");if(button){const {error}=await db().from(table).delete().eq("id",button.getAttribute(attr)).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}}
+  });
+  window.aibccGetOwnerId = () => ownerId;
+  window.aibccSetOwner = async userId => { ownerId=userId; await loadAll(); if(window.aibccLoadSales) await window.aibccLoadSales(); };
+  window.aibccClearOwner = () => { ownerId=null; tasks=[];products=[];campaigns=[];finances=[]; };
+})();
 </script>
-</body>
+
 
 <style>
 #product-factory {
@@ -551,7 +438,7 @@ renderTasks();
 }
 </style>
 
-<section id="product-factory">
+<section id="product-factory" class="owner-only">
   <h2>🏭 Product Factory</h2>
   <p class="pf-desc">
     Pusat pengelolaan dan pengembangan produk digital AIBCC Global.
@@ -768,7 +655,7 @@ renderTasks();
 }
 </style>
 
-<section id="marketing-center">
+<section id="marketing-center" class="owner-only">
   <h2>📣 Marketing Center</h2>
   <p>Pusat perencanaan dan pengelolaan promosi AIBCC Global.</p>
 
@@ -960,7 +847,7 @@ renderTasks();
 }
 </style>
 
-<section id="sales-manager">
+<section id="sales-manager" class="owner-only">
   <h2>💼 Sales Manager</h2>
   <p>Pusat pencatatan pelanggan dan transaksi AIBCC Global.</p>
 
@@ -991,47 +878,26 @@ renderTasks();
 
 <script>
 (function () {
-  const key = "aibcc_sales_manager_v1";
   const form = document.getElementById("sm-form");
   const list = document.getElementById("sm-list");
   const total = document.getElementById("sm-total");
   if (!form || !list || !total) return;
 
   let orders = [];
-
-  try {
-    orders = JSON.parse(localStorage.getItem(key) || "[]");
-    if (!Array.isArray(orders)) orders = [];
-  } catch (error) {
-    orders = [];
-  }
+  const db = () => window.aibccSupabase;
+  const ownerId = () => window.aibccGetOwnerId && window.aibccGetOwnerId();
 
   function rupiah(value) {
     return new Intl.NumberFormat("id-ID", {
-      style: "currency",
-      currency: "IDR",
-      maximumFractionDigits: 0
-    }).format(value);
-  }
-
-  function save() {
-    try {
-      localStorage.setItem(key, JSON.stringify(orders));
-      return true;
-    } catch (error) {
-      alert("Penyimpanan browser tidak tersedia.");
-      return false;
-    }
+      style: "currency", currency: "IDR", maximumFractionDigits: 0
+    }).format(Number(value || 0));
   }
 
   function render() {
     list.replaceChildren();
-
-    const revenue = orders
+    total.textContent = rupiah(orders
       .filter(order => order.status === "Lunas")
-      .reduce((sum, order) => sum + order.price, 0);
-
-    total.textContent = rupiah(revenue);
+      .reduce((sum, order) => sum + Number(order.total_amount || 0), 0));
 
     if (!orders.length) {
       const empty = document.createElement("p");
@@ -1040,68 +906,85 @@ renderTasks();
       return;
     }
 
-    orders.forEach(function (order, index) {
+    orders.forEach(order => {
       const card = document.createElement("div");
       card.className = "sm-item";
-
       const name = document.createElement("strong");
-      name.textContent = order.customer;
-
+      name.textContent = order.customer_name;
       const detail = document.createElement("small");
-      detail.textContent =
-        order.product + " • " + rupiah(order.price) +
-        " • " + order.status;
-
+      detail.textContent = order.product_name + " • " + rupiah(order.total_amount) + " • " + order.status;
       const remove = document.createElement("button");
       remove.className = "sm-delete";
       remove.type = "button";
       remove.textContent = "Hapus Pesanan";
-      remove.dataset.index = index;
-
+      remove.dataset.orderId = order.id;
       card.append(name, detail, remove);
       list.appendChild(card);
     });
   }
 
-  form.addEventListener("submit", function (event) {
-    event.preventDefault();
+  window.aibccLoadSales = async function () {
+    if (!db() || !ownerId()) return;
+    const { data, error } = await db().from("sales_orders").select("*")
+      .eq("owner_id", ownerId()).order("created_at", { ascending: false });
+    if (error) {
+      console.error("AIBCC Sales Manager:", error);
+      const note = document.getElementById("ownerAuthStatus");
+      if (note) note.textContent = "Gagal memuat data penjualan: " + error.message;
+      return;
+    }
+    orders = data || [];
+    render();
+  };
 
+  form.addEventListener("submit", async function (event) {
+    event.preventDefault();
+    if (!ownerId()) {
+      alert("Silakan login sebagai Owner terlebih dahulu.");
+      return;
+    }
     const customer = document.getElementById("sm-customer").value.trim();
     const product = document.getElementById("sm-product").value.trim();
     const price = Number(document.getElementById("sm-price").value);
     const status = document.getElementById("sm-status").value;
-
-    if (!customer || !product || !Number.isFinite(price) || price < 0) {
-      alert("Periksa kembali data pesanan.");
+    if (!customer || !product || !Number.isFinite(price) || price <= 0) {
+      alert("Periksa kembali nama pelanggan, produk, dan nominal pesanan.");
       return;
     }
-
-    orders.push({ customer, product, price, status });
-
-    if (save()) {
+    const button = form.querySelector('button[type="submit"]');
+    button.disabled = true;
+    try {
+      const { error } = await db().from("sales_orders").insert({
+        owner_id: ownerId(),
+        customer_name: customer,
+        product_name: product,
+        quantity: 1,
+        unit_price: price,
+        total_amount: price,
+        status
+      });
+      if (error) throw error;
       form.reset();
-      render();
-      alert("Pesanan berhasil dicatat!");
-    } else {
-      orders.pop();
+      await window.aibccLoadSales();
+    } catch (error) {
+      alert("Pesanan gagal disimpan: " + error.message);
+    } finally {
+      button.disabled = false;
     }
   });
 
-  list.addEventListener("click", function (event) {
+  list.addEventListener("click", async function (event) {
     const button = event.target.closest(".sm-delete");
-    if (!button) return;
-
-    const index = Number(button.dataset.index);
-    if (!Number.isInteger(index) || index < 0 || index >= orders.length) return;
-
-    if (confirm("Yakin ingin menghapus pesanan ini?")) {
-      const removed = orders.splice(index, 1);
-      if (!save()) orders.splice(index, 0, removed[0]);
-      render();
+    if (!button || !ownerId()) return;
+    if (!confirm("Yakin ingin menghapus pesanan ini?")) return;
+    const { error } = await db().from("sales_orders").delete()
+      .eq("id", button.dataset.orderId).eq("owner_id", ownerId());
+    if (error) {
+      alert("Pesanan gagal dihapus: " + error.message);
+      return;
     }
+    await window.aibccLoadSales();
   });
-
-  render();
 })();
 </script>
 
@@ -1172,7 +1055,7 @@ renderTasks();
 }
 </style>
 
-<section id="finance-center">
+<section id="finance-center" class="owner-only">
   <h2>💰 Finance Center</h2>
   <p>Pusat pencatatan dan pemantauan keuangan AIBCC Global.</p>
 
@@ -1374,7 +1257,7 @@ renderTasks();
 }
 </style>
 
-<section id="backup-center">
+<section id="backup-center" class="owner-only">
   <h2>🛡️ Backup Center</h2>
   <p>Pusat pencadangan dan pemulihan data AIBCC Global.</p>
 
@@ -1534,5 +1417,45 @@ renderTasks();
 })();
 </script>
 
+<script>
+(function(){
+  const SUPABASE_URL = "https://uaihktmdgvythgraxeir.supabase.co";
+  const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO";
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  window.aibccSupabase = supabaseClient;
+  const form = document.getElementById("ownerLoginForm");
+  const button = document.getElementById("ownerLoginButton");
+  const status = document.getElementById("ownerAuthStatus");
+  const authPanel = document.getElementById("ownerAuth");
+  const workspace = document.getElementById("ownerWorkspace");
+  const protectedSections = document.querySelectorAll(".owner-only");
+  const logoutButton = document.getElementById("ownerLogout");
+  function message(text, type){ status.textContent = text; status.style.color = type === "error" ? "#b42335" : type === "success" ? "#08734b" : "#40536f"; }
+  function setAccess(allowed){ authPanel.style.display = allowed ? "none" : "block"; workspace.style.display = allowed ? "block" : "none"; protectedSections.forEach(section => section.style.display = allowed ? "block" : "none"); }
+  async function verifyOwner(user){
+    const result = await supabaseClient.from("user_roles").select("role").eq("id", user.id).maybeSingle();
+    if(result.error) throw new Error("Gagal memeriksa role Owner: " + result.error.message);
+    if(!result.data || result.data.role !== "owner"){ await supabaseClient.auth.signOut(); throw new Error("Akun ini belum terdaftar sebagai Owner. Akses dashboard ditolak."); }
+    setAccess(true);
+    await window.aibccSetOwner(user.id);
+  }
+  form.addEventListener("submit", async function(event){
+    event.preventDefault(); button.disabled = true; button.textContent = "Memverifikasi...";
+    message("Menghubungkan ke Supabase dan memeriksa hak akses...", "info");
+    try{
+      const email = document.getElementById("ownerEmail").value.trim();
+      const password = document.getElementById("ownerPassword").value;
+      const result = await supabaseClient.auth.signInWithPassword({email:email,password:password});
+      if(result.error) throw result.error;
+      await verifyOwner(result.data.user);
+      message("Login berhasil. Role OWNER telah diverifikasi.", "success");
+    }catch(error){ setAccess(false); message(error.message || "Login gagal. Periksa email dan password.", "error"); }
+    finally{ button.disabled = false; button.textContent = "Masuk ke Dashboard"; }
+  });
+  logoutButton.addEventListener("click", async function(){ await supabaseClient.auth.signOut(); window.aibccClearOwner(); setAccess(false); message("Anda telah keluar dari dashboard.", "info"); });
+  supabaseClient.auth.getSession().then(async function(result){ if(result.error || !result.data.session) return; try{ await verifyOwner(result.data.session.user); }catch(error){ setAccess(false); message(error.message, "error"); } });
+  supabaseClient.auth.onAuthStateChange(function(event){ if(event === "SIGNED_OUT") { window.aibccClearOwner(); setAccess(false); } });
+})();
+</script>
 </body>
 </html>
