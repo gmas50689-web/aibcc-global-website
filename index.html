@@ -1416,7 +1416,8 @@ footer strong{color:white}
 (function(){
   const SUPABASE_URL = "https://uaihktmdgvythgraxeir.supabase.co";
   const SUPABASE_PUBLISHABLE_KEY = "sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO";
-  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);\n  window.aibccSupabase = supabaseClient;
+  const supabaseClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+  window.aibccSupabase = supabaseClient;
   const form = document.getElementById("ownerLoginForm");
   const button = document.getElementById("ownerLoginButton");
   const status = document.getElementById("ownerAuthStatus");
