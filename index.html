@@ -195,6 +195,7 @@ footer strong{color:white}
         <option value="">Memuat daftar AI Agent...</option>
       </select>      <button class="btn" type="submit">+ Tambahkan Tugas</button>
     </form>
+    <p id="taskFormStatus" role="status" style="margin:10px 0;color:#526078"></p>
     <div id="taskList" style="margin-top:20px"></div>
   </div>
   </div>
@@ -327,11 +328,31 @@ footer strong{color:white}
     el("financeList").innerHTML = finances.map(f=>'<p style="padding:8px;border-bottom:1px solid #ddd">'+safe(f.description)+' ('+safe(f.type)+') — '+rupiah(f.amount)+' <button type="button" data-finance-delete="'+safe(f.id)+'">Hapus</button></p>').join("") || "<p>Belum ada transaksi.</p>";
   }
   el("taskForm").addEventListener("submit",async e=>{
-    e.preventDefault(); if(!ownerId) return;
+    e.preventDefault();
+    const form=e.currentTarget, button=form.querySelector('button[type="submit"]');
+    const status=el("taskFormStatus");
     const title=el("taskInput").value.trim(), agent_key=el("taskAgent").value;
-    const {error}=await db().from("ai_tasks").insert({owner_id:ownerId,agent_key,title,instruction:title,status:"Menunggu"});
-    if(error) return showError(error);
-    el("taskInput").value=""; await loadAll();
+    if(status){status.style.color="#b42335";status.textContent="";}
+    if(!db()){if(status)status.textContent="Koneksi Supabase belum siap. Muat ulang halaman.";return;}
+    if(!ownerId){if(status)status.textContent="Sesi Owner belum terbaca. Silakan keluar lalu login kembali.";return;}
+    if(!title){if(status)status.textContent="Tuliskan instruksi tugas terlebih dahulu.";return;}
+    if(!agent_key){if(status)status.textContent="Daftar AI Agent belum termuat. Muat ulang halaman.";return;}
+    button.disabled=true; button.textContent="Menyimpan...";
+    try{
+      const {data,error}=await db().from("ai_tasks").insert({
+        owner_id:ownerId,agent_key,title,instruction:title,status:"Menunggu"
+      }).select().single();
+      if(error) throw error;
+      el("taskInput").value="";
+      if(status){status.style.color="#16803c";status.textContent="Tugas berhasil ditambahkan. Klik Jalankan AI pada tugas untuk memprosesnya.";}
+      await loadAll();
+    }catch(error){
+      console.error("AIBCC tambah tugas:",error);
+      if(status){status.style.color="#b42335";status.textContent="Tugas gagal disimpan: "+(error.message||String(error));}
+      showError(error);
+    }finally{
+      button.disabled=false;button.textContent="+ Tambahkan Tugas";
+    }
   });
   el("taskList").addEventListener("click",async e=>{
     const approve=e.target.closest("[data-task-approve]"), remove=e.target.closest("[data-task-delete]");
