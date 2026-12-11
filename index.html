@@ -1045,12 +1045,26 @@ footer strong{color:white}
       name.textContent = order.customer_name;
       const detail = document.createElement("small");
       detail.textContent = order.product_name + " • " + rupiah(order.total_amount) + " • " + order.status;
+      const statusLabel = document.createElement("label");
+      statusLabel.textContent = "Status pesanan: ";
+      const statusSelect = document.createElement("select");
+      statusSelect.className = "sm-status";
+      statusSelect.dataset.orderId = order.id;
+      ["Menunggu Pembayaran", "Lunas", "Dibatalkan"].forEach(value => {
+        const option = document.createElement("option");
+        option.value = value;
+        option.textContent = value;
+        statusSelect.appendChild(option);
+      });
+      statusSelect.value = order.status || "Menunggu Pembayaran";
+      statusLabel.appendChild(statusSelect);
+
       const remove = document.createElement("button");
       remove.className = "sm-delete";
       remove.type = "button";
       remove.textContent = "Hapus Pesanan";
       remove.dataset.orderId = order.id;
-      card.append(name, detail, remove);
+      card.append(name, detail, statusLabel, remove);
       list.appendChild(card);
     });
   }
@@ -1105,13 +1119,31 @@ footer strong{color:white}
     }
   });
 
+  list.addEventListener("change", async function (event) {
+    const select = event.target.closest(".sm-status");
+    if (!select || !ownerId()) return;
+    const allowed = ["Menunggu Pembayaran", "Lunas", "Dibatalkan"];
+    if (!allowed.includes(select.value)) return;
+    select.disabled = true;
+    const { error } = await db().from("sales_orders").update({ status: select.value })
+      .eq("id", select.dataset.orderId).eq("owner_id", ownerId());
+    if (error) {
+      alert("Status pesanan gagal diperbarui: " + error.message);
+      await window.aibccLoadSales();
+      return;
+    }
+    await window.aibccLoadSales();
+  });
+
   list.addEventListener("click", async function (event) {
     const button = event.target.closest(".sm-delete");
     if (!button || !ownerId()) return;
     if (!confirm("Yakin ingin menghapus pesanan ini?")) return;
+    button.disabled = true;
     const { error } = await db().from("sales_orders").delete()
       .eq("id", button.dataset.orderId).eq("owner_id", ownerId());
     if (error) {
+      button.disabled = false;
       alert("Pesanan gagal dihapus: " + error.message);
       return;
     }
