@@ -247,6 +247,13 @@ footer strong{color:white}
     </div>
 
     <div class="card">
+      <h3>🛡️ Backup Center</h3>
+      <p>Unduh salinan data operasional milik akun Owner dari Supabase.</p>
+      <button class="btn" type="button" id="supabaseBackupExport">Unduh Backup Data</button>
+      <p id="supabaseBackupStatus" role="status" style="margin-top:10px"></p>
+    </div>
+
+    <div class="card">
       <h3>💰 Finance Center</h3>
       <form id="financeForm">
         <select id="financeType" style="width:100%;padding:12px;margin:10px 0">
@@ -478,6 +485,46 @@ footer strong{color:white}
     const {error}=await db().from("marketing_campaigns").insert({owner_id:ownerId,title:el("campaignName").value.trim(),content:el("campaignContent").value.trim(),status:"planned"});
     if(error)return showError(error);e.target.reset();await loadAll();
   });
+  const backupButton = el("supabaseBackupExport");
+  if (backupButton) backupButton.addEventListener("click", async () => {
+    if (!ownerId || !db()) return;
+    const status = el("supabaseBackupStatus");
+    backupButton.disabled = true;
+    backupButton.textContent = "Menyiapkan backup...";
+    if (status) status.textContent = "Mengambil data akun Owner dari Supabase...";
+    try {
+      const tables = ["ai_agents", "ai_tasks", "business_products", "marketing_campaigns", "finance_transactions", "sales_orders"];
+      const backupData = {};
+      for (const table of tables) {
+        const { data, error } = await db().from(table).select("*").eq("owner_id", ownerId);
+        if (error) throw new Error("Gagal mencadangkan " + table + ": " + error.message);
+        backupData[table] = data || [];
+      }
+      const backup = {
+        app: "AIBCC Global",
+        format_version: 2,
+        created_at: new Date().toISOString(),
+        owner_id: ownerId,
+        data: backupData
+      };
+      const blob = new Blob([JSON.stringify(backup, null, 2)], { type: "application/json" });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = "AIBCC-Global-Backup-" + new Date().toISOString().slice(0, 10) + ".json";
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+      if (status) status.textContent = "Backup berhasil dibuat dan diunduh. Simpan file di tempat yang aman.";
+    } catch (error) {
+      if (status) status.textContent = "Backup gagal: " + (error.message || String(error));
+    } finally {
+      backupButton.disabled = false;
+      backupButton.textContent = "Unduh Backup Data";
+    }
+  });
+
   el("financeForm").addEventListener("submit",async e=>{
     e.preventDefault();if(!ownerId)return;
     const {error}=await db().from("finance_transactions").insert({owner_id:ownerId,type:el("financeType").value,description:el("financeDesc").value.trim(),amount:Number(el("financeAmount").value)});
