@@ -40,6 +40,26 @@ Deno.serve(async (req: Request) => {
       auth: { persistSession: false, autoRefreshToken: false },
     });
 
+    const clientIp = req.headers.get("cf-connecting-ip")
+      || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
+      || "unknown";
+    const ipDigest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(clientIp));
+    const ipHash = Array.from(new Uint8Array(ipDigest))
+      .map((byte) => byte.toString(16).padStart(2, "0")).join("");
+    const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
+    const { count, error: rateReadError } = await admin
+      .from("digital_delivery_attempts")
+      .select("id", { count: "exact", head: true })
+      .eq("ip_hash", ipHash)
+      .gte("created_at", since);
+    if (rateReadError) throw rateReadError;
+    if ((count || 0) >= 10) {
+      return reply({ error: "Terlalu banyak percobaan. Silakan coba lagi sekitar 10 menit." }, 429);
+    }
+    const { error: rateWriteError } = await admin
+      .from("digital_delivery_attempts").insert({ ip_hash: ipHash });
+    if (rateWriteError) throw rateWriteError;
+
     const { data: order, error: orderError } = await admin
       .from("store_orders")
       .select("id,owner_id,product_id,customer_email,payment_status")
