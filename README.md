@@ -55,7 +55,7 @@ Kode frontend saat ini merujuk tabel:
 - `business_products` — data produk.
 - `marketing_campaigns` — kampanye pemasaran.
 - `finance_transactions` — catatan transaksi keuangan.
-- `sales_orders` — pencatatan pesanan penjualan manual.\n- `store_orders` — pesanan katalog publik dan status pembayaran Midtrans.\n- `payout_destinations` — tujuan pencairan DANA atau rekening bank milik Owner.\n- `withdrawal_requests` — permintaan penarikan dana dan status pemrosesannya.
+- `sales_orders` — pencatatan pesanan penjualan manual.\n- `store_orders` — pesanan katalog publik dan status pembayaran Midtrans.\n- `payout_destinations` — tujuan pencairan DANA atau rekening bank milik Owner.\n- `withdrawal_requests` — permintaan penarikan dana dan status pemrosesannya.\n- `digital_delivery_attempts` — penghitung percobaan cek unduhan dengan hash IP untuk pembatasan laju.
 
 Pastikan tabel, kolom, indeks, dan kebijakan RLS di proyek Supabase sesuai dengan query aplikasi. Daftar ini adalah referensi dari kode frontend, bukan bukti bahwa semua tabel dan kebijakan telah diverifikasi langsung di database.
 
@@ -146,7 +146,7 @@ Dokumen ini mencatat arsitektur dan status implementasi berdasarkan kode reposit
 - Produk hanya dapat diterbitkan ke katalog publik jika berkas produk tersedia.
 - Checkout Midtrans menyertakan callback finish menuju halaman pemeriksaan pesanan AIBCC Global.
 - Pembeli memasukkan nomor pesanan dan email checkout pada panel Cek Pesanan & Unduh.
-- Edge Function `digital-delivery` memeriksa kecocokan email, status pesanan `paid`, kepemilikan produk, dan keberadaan path berkas sebelum membuat signed URL unduhan 10 menit.
+- Edge Function `digital-delivery` memeriksa kecocokan email, status pesanan `paid`, kepemilikan produk, dan keberadaan path berkas sebelum membuat signed URL unduhan 10 menit.\n- Endpoint membatasi hingga 10 percobaan per hash IP per 10 menit; IP mentah tidak disimpan.
 - Endpoint unduhan tidak menerima status pembayaran dari browser; status diverifikasi langsung dari database server.
 - Jangan menyimpan berkas rahasia atau data pribadi yang tidak diperlukan dalam produk unduhan.
 - Alur unggah, pembayaran, callback, dan unduhan masih membutuhkan uji end-to-end menggunakan produk sungguhan sebelum peluncuran publik.
@@ -155,7 +155,7 @@ Dokumen ini mencatat arsitektur dan status implementasi berdasarkan kode reposit
 
 - `super-endpoint`: versi 8, JWT wajib.
 - `midtrans-gateway`: versi 8, JWT nonaktif untuk menerima webhook; signature Midtrans diverifikasi.
-- `digital-delivery`: versi 1, JWT nonaktif untuk pembeli tanpa akun; endpoint memvalidasi order ID, email, dan status paid sebelum membuat tautan unduhan privat.
+- `digital-delivery`: versi 2, JWT nonaktif untuk pembeli tanpa akun; endpoint memvalidasi order ID, email, dan status paid sebelum membuat tautan unduhan privat, serta membatasi 10 percobaan per alamat IP yang di-hash dalam 10 menit.
 - Fitur AI Market Intelligence tersedia pada Owner dashboard; riset awal berbasis pengetahuan model dan tidak boleh diklaim sebagai pencarian web real-time.
 - Produk uji coba `tes produk aibcc` telah diubah menjadi draf agar tidak tampil pada katalog publik.
 - Pemeriksaan Supabase terakhir tidak menemukan temuan kritis; masih ada peringatan leaked-password protection dan fungsi SECURITY DEFINER yang harus dievaluasi.
