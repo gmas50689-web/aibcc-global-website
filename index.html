@@ -768,6 +768,15 @@ footer strong{color:white}
     remove.disabled=true;
     remove.textContent="Menghapus...";
     try{
+      // Keep product files and order history intact for existing buyers.
+      const {data:linkedOrders,error:ordersError}=await db().from("store_orders")
+        .select("id").eq("product_id",product.id).eq("owner_id",ownerId).limit(1);
+      if(ordersError)throw new Error("Riwayat pesanan belum dapat diperiksa; produk tidak dihapus demi keamanan: "+ordersError.message);
+      if(linkedOrders&&linkedOrders.length){
+        alert("Produk ini sudah memiliki riwayat pesanan. Demi menjaga akses pembeli dan catatan transaksi, produk tidak dapat dihapus. Ubah statusnya menjadi Draf agar tidak tampil di katalog.");
+        await loadAll();
+        return;
+      }
       if(product.digital_file_path){
         const {error:storageError}=await db().storage.from("aibcc-digital-products").remove([product.digital_file_path]);
         if(storageError)throw new Error("Berkas belum berhasil dihapus: "+storageError.message);
