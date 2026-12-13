@@ -55,7 +55,7 @@ Kode frontend saat ini merujuk tabel:
 - `business_products` — data produk.
 - `marketing_campaigns` — kampanye pemasaran.
 - `finance_transactions` — catatan transaksi keuangan.
-- `sales_orders` — pesanan penjualan.
+- `sales_orders` — pencatatan pesanan penjualan manual.\n- `store_orders` — pesanan katalog publik dan status pembayaran Midtrans.\n- `payout_destinations` — tujuan pencairan DANA atau rekening bank milik Owner.\n- `withdrawal_requests` — permintaan penarikan dana dan status pemrosesannya.
 
 Pastikan tabel, kolom, indeks, dan kebijakan RLS di proyek Supabase sesuai dengan query aplikasi. Daftar ini adalah referensi dari kode frontend, bukan bukti bahwa semua tabel dan kebijakan telah diverifikasi langsung di database.
 
@@ -108,3 +108,31 @@ Sebelum membangun fitur restore, wajib dibuat validasi skema, pratinjau perubaha
 
 ---
 Dokumen ini mencatat arsitektur dan status implementasi berdasarkan kode repositori serta konfigurasi yang telah dikonfirmasi. Perbarui dokumen setiap kali arsitektur atau nama tabel/fungsi berubah.
+
+
+## Penjualan online dan pembayaran
+
+- Katalog publik menampilkan produk aktif dari `business_products`.
+- Checkout membuat pesanan pada `store_orders` dan meminta sesi pembayaran Midtrans Snap.
+- Edge Function aktif `midtrans-gateway` menangani checkout dan notifikasi pembayaran.
+- Sumber fungsi aktif disimpan di `supabase/functions/midtrans-gateway/index.ts`. File ini harus menjadi sumber kontrol versi; jangan mengganti fungsi aktif dengan kode lama.
+- Endpoint notifikasi Midtrans Sandbox:
+  `https://uaihktmdgvythgraxeir.supabase.co/functions/v1/midtrans-gateway/notification`
+- Fungsi saat ini masih memakai endpoint Midtrans Sandbox. Pembayaran nyata belum boleh diaktifkan sebelum akun Midtrans disetujui untuk Production, kredensial Production dipasang sebagai Supabase Secrets, endpoint Production dipilih, dan uji transaksi riil dilakukan secara terkendali.
+- Notifikasi pembayaran memvalidasi signature dan nominal pesanan. Pemasukan dicatat berdasarkan ID pesanan dengan perlindungan duplikasi.
+- Pesanan gagal tidak boleh dicatat sebagai pemasukan. Data Sandbox adalah data pengujian, bukan pendapatan riil.
+
+## Dompet dan penarikan Owner
+
+- Owner dapat menyimpan tujuan DANA atau rekening bank dan mengajukan permintaan penarikan.
+- Status penarikan diproses melalui alur Owner: pending → approved → processing → paid, atau rejected sesuai aturan transisi.
+- Ketika status menjadi paid, sistem mencatat pengeluaran pada buku keuangan.
+- **Transfer uang ke DANA atau bank masih manual oleh Owner.** Status paid pada aplikasi berarti pencatatan telah diselesaikan; status itu tidak membuktikan transfer bank otomatis.
+- Jangan menganggap saldo dari transaksi Sandbox sebagai dana yang dapat dicairkan.
+
+## Status operasional pembayaran (pembaruan 13 Desember 2026)
+
+- Edge Function `midtrans-gateway` aktif pada versi 7 dengan verifikasi JWT dimatikan agar webhook Midtrans dapat masuk; notifikasi diverifikasi melalui signature.
+- Edge Function `super-endpoint` aktif pada versi 8 dan mewajibkan JWT.
+- Audit database terakhir menemukan dua pesanan paid yang masing-masing memiliki satu pemasukan, dua pesanan failed tanpa pemasukan, dan tidak menemukan duplikasi pemasukan.
+- Hasil tersebut adalah verifikasi teknis Sandbox, bukan persetujuan Midtrans Production atau bukti pendapatan nyata.
