@@ -441,7 +441,7 @@ footer strong{color:white}
     el("approvalCount").textContent = tasks.filter(t => t.status === "review").length+" Tugas";
   }
   function renderOperations() {
-    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
+    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><p>Berkas digital: '+(p.digital_file_path?"Tersimpan privat":"Belum diunggah")+'</p><select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
     el("marketingList").innerHTML = campaigns.map(c => '<div style="padding:12px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><p>Kanal: '+safe((c.target_channels||["Website"]).join(", "))+'</p><p>Status: <b>'+safe(({planned:"Draf / menunggu persetujuan",approved:"Disetujui — siap diterbitkan manual",published:"Sudah diterbitkan"})[c.status]||c.status)+'</b></p>'+(c.schedule_at?'<p>Jadwal: '+safe(new Date(c.schedule_at).toLocaleString("id-ID"))+'</p>':'')+'<div style="white-space:pre-wrap">'+safe(c.content)+'</div>'+(c.published_url?'<p><a href="'+safe(c.published_url)+'" target="_blank" rel="noopener">Lihat publikasi</a></p>':'')+(c.status==="planned"?'<button type="button" data-campaign-approve="'+safe(c.id)+'">Setujui Konten</button> ':'')+(c.status==="approved"?'<button type="button" data-campaign-publish="'+safe(c.id)+'">Catat Sudah Diposting</button> ':'')+'<button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></div>').join("") || "<p>Belum ada kampanye.</p>";
     const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
@@ -1289,8 +1289,8 @@ document.addEventListener("click", function(event) {
         if(!response.ok||!result.redirect_url)throw new Error(result.error||"Pembayaran belum dapat dibuat.");
         const buyerEmail=document.getElementById("checkoutCustomerEmail").value.trim().toLowerCase();
         try{
-          localStorage.setItem("aibcc_last_order_id",result.order_id);
-          localStorage.setItem("aibcc_last_order_email",buyerEmail);
+          sessionStorage.setItem("aibcc_last_order_id",result.order_id);
+          sessionStorage.setItem("aibcc_last_order_email",buyerEmail);
         }catch(_){}
         feedback.textContent="Pesanan "+result.order_id+" berhasil dibuat. Nomor pesanan tersimpan di browser ini. Mengalihkan ke halaman pembayaran uji coba...";
         window.location.href=result.redirect_url;
@@ -1305,8 +1305,8 @@ document.addEventListener("click", function(event) {
     const link=document.getElementById("deliveryLink");
     try{
       const params=new URLSearchParams(window.location.search);
-      const returnedOrder=params.get("order_id")||localStorage.getItem("aibcc_last_order_id")||"";
-      const savedEmail=localStorage.getItem("aibcc_last_order_email")||"";
+      const returnedOrder=params.get("order_id")||sessionStorage.getItem("aibcc_last_order_id")||"";
+      const savedEmail=sessionStorage.getItem("aibcc_last_order_email")||"";
       if(returnedOrder)orderInput.value=returnedOrder;
       if(savedEmail)emailInput.value=savedEmail;
       if(params.get("delivery")==="1"||params.get("order_id")){
