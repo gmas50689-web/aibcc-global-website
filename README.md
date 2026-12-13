@@ -136,3 +136,27 @@ Dokumen ini mencatat arsitektur dan status implementasi berdasarkan kode reposit
 - Edge Function `super-endpoint` aktif pada versi 8 dan mewajibkan JWT.
 - Audit database terakhir menemukan dua pesanan paid yang masing-masing memiliki satu pemasukan, dua pesanan failed tanpa pemasukan, dan tidak menemukan duplikasi pemasukan.
 - Hasil tersebut adalah verifikasi teknis Sandbox, bukan persetujuan Midtrans Production atau bukti pendapatan nyata.
+
+
+## Digital product delivery (pembaruan 13 Desember 2026)
+
+- Product Factory sekarang menyimpan nama, deskripsi, harga, status, dan berkas produk digital.
+- Berkas disimpan dalam bucket privat Supabase Storage `aibcc-digital-products` (maksimum 20 MB; PDF, DOCX, PPTX, XLSX, ZIP). Bucket tidak publik.
+- Kebijakan Storage membatasi operasi berkas ke akun Owner.
+- Produk hanya dapat diterbitkan ke katalog publik jika berkas produk tersedia.
+- Checkout Midtrans menyertakan callback finish menuju halaman pemeriksaan pesanan AIBCC Global.
+- Pembeli memasukkan nomor pesanan dan email checkout pada panel Cek Pesanan & Unduh.
+- Edge Function `digital-delivery` memeriksa kecocokan email, status pesanan `paid`, kepemilikan produk, dan keberadaan path berkas sebelum membuat signed URL unduhan 10 menit.
+- Endpoint unduhan tidak menerima status pembayaran dari browser; status diverifikasi langsung dari database server.
+- Jangan menyimpan berkas rahasia atau data pribadi yang tidak diperlukan dalam produk unduhan.
+- Alur unggah, pembayaran, callback, dan unduhan masih membutuhkan uji end-to-end menggunakan produk sungguhan sebelum peluncuran publik.
+
+## Status implementasi terbaru (13 Desember 2026)
+
+- `super-endpoint`: versi 8, JWT wajib.
+- `midtrans-gateway`: versi 8, JWT nonaktif untuk menerima webhook; signature Midtrans diverifikasi.
+- `digital-delivery`: versi 1, JWT nonaktif untuk pembeli tanpa akun; endpoint memvalidasi order ID, email, dan status paid sebelum membuat tautan unduhan privat.
+- Fitur AI Market Intelligence tersedia pada Owner dashboard; riset awal berbasis pengetahuan model dan tidak boleh diklaim sebagai pencarian web real-time.
+- Produk uji coba `tes produk aibcc` telah diubah menjadi draf agar tidak tampil pada katalog publik.
+- Pemeriksaan Supabase terakhir tidak menemukan temuan kritis; masih ada peringatan leaked-password protection dan fungsi SECURITY DEFINER yang harus dievaluasi.
+- Midtrans masih Sandbox. Produksi, KYC/approval merchant, unggah produk final, dan pengujian pembeli end-to-end masih menjadi syarat sebelum peluncuran transaksi nyata.
