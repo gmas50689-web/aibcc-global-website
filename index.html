@@ -914,7 +914,7 @@ footer strong{color:white}
     if(approve){const {error}=await db().from("marketing_campaigns").update({status:"approved"}).eq("id",approve.getAttribute("data-campaign-approve")).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}
     const publish=e.target.closest("[data-campaign-publish]");
     if(publish){const url=prompt("Tempel tautan posting yang sudah diterbitkan (URL publik):");if(!url)return;if(!/^https?:\/\//i.test(url.trim()))return alert("Masukkan URL yang diawali http:// atau https://");const {error}=await db().from("marketing_campaigns").update({status:"published",published_url:url.trim()}).eq("id",publish.getAttribute("data-campaign-publish")).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}
-    const mappings=[["data-product-delete","business_products"],["data-campaign-delete","marketing_campaigns"],["data-finance-delete","finance_transactions"],["data-payout-delete","payout_destinations"]];
+    const mappings=[["data-campaign-delete","marketing_campaigns"],["data-finance-delete","finance_transactions"],["data-payout-delete","payout_destinations"]];
     for(const [attr,table] of mappings){const button=e.target.closest("["+attr+"]");if(button){const {error}=await db().from(table).delete().eq("id",button.getAttribute(attr)).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();return;}}
   });
   const healthButton = el("systemHealthCheck");
