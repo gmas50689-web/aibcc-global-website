@@ -162,6 +162,9 @@ Deno.serve(async (req: Request) => {
           phone: customerPhone || undefined,
         },
         item_details: [{ id: product.id, price: amount, quantity: 1, name: String(product.name).slice(0, 50) }],
+        callbacks: {
+          finish: "https://gmas50689-web.github.io/aibcc-global-website/?delivery=1",
+        },
       }),
     });
     const midtransData = await midtransResponse.json().catch(() => ({}));
