@@ -214,6 +214,23 @@ footer strong{color:white}
     <div id="aiTeam"></div>
   </div>
 
+  <div class="card" id="marketIntelligence" style="margin-top:25px;border:2px solid #16a5a1">
+    <h3>🔎 AI Market Intelligence — Riset Pasar</h3>
+    <p style="color:#65748b;margin:8px 0 14px">Minta AI Market Researcher menganalisis kebutuhan calon pembeli, peluang produk, pesaing yang perlu diperiksa, kisaran harga, dan rencana validasi pasar. Hasil awal berbasis pengetahuan AI; bukan pemindaian web langsung atau jaminan penjualan.</p>
+    <form id="marketResearchForm">
+      <label for="marketProduct">Produk atau bidang yang ingin diteliti</label>
+      <input id="marketProduct" required maxlength="180" placeholder="Contoh: Paket praktikum IPA kelas VII" style="width:100%;padding:12px;margin:8px 0">
+      <label for="marketAudience">Calon pembeli utama</label>
+      <input id="marketAudience" maxlength="180" placeholder="Contoh: Guru IPA SMP di Indonesia" style="width:100%;padding:12px;margin:8px 0">
+      <label for="marketRegion">Wilayah pasar</label>
+      <input id="marketRegion" maxlength="120" value="Indonesia" style="width:100%;padding:12px;margin:8px 0">
+      <label for="marketBudget">Batas harga / anggaran calon pembeli (opsional)</label>
+      <input id="marketBudget" maxlength="120" placeholder="Contoh: Rp10.000–Rp50.000" style="width:100%;padding:12px;margin:8px 0">
+      <button id="marketResearchButton" class="btn" type="submit">Mulai Analisis Pasar dengan AI</button>
+    </form>
+    <p id="marketResearchStatus" role="status" aria-live="polite" style="margin-top:12px;white-space:pre-wrap"></p>
+  </div>
+
   <div class="card" style="margin-top:25px">
     <h3>📋 Buat Tugas Baru</h3>
     <form id="taskForm">
@@ -469,6 +486,64 @@ footer strong{color:white}
     }
     throw new Error(lastMessage);
   }
+  const marketResearchForm = el("marketResearchForm");
+  if (marketResearchForm) marketResearchForm.addEventListener("submit", async event => {
+    event.preventDefault();
+    const button = el("marketResearchButton");
+    const status = el("marketResearchStatus");
+    if (!ownerId || !db()) {
+      status.textContent = "Silakan login sebagai Owner terlebih dahulu.";
+      return;
+    }
+    const product = el("marketProduct").value.trim();
+    const audience = el("marketAudience").value.trim() || "Calon pembeli yang paling relevan untuk produk ini";
+    const region = el("marketRegion").value.trim() || "Indonesia";
+    const budget = el("marketBudget").value.trim() || "Belum ditentukan";
+    if (!product) {
+      status.textContent = "Tuliskan produk atau bidang yang ingin diteliti.";
+      return;
+    }
+    button.disabled = true;
+    button.textContent = "AI sedang menganalisis...";
+    status.style.color = "#174a8b";
+    status.textContent = "Membuat tugas riset pasar dan menghubungkan ke AI Market Researcher...";
+    const instruction = [
+      "Anda adalah AI Market Researcher untuk AIBCC Global.",
+      "Lakukan analisis awal peluang pasar untuk produk: " + product + ".",
+      "Target calon pembeli: " + audience + ".",
+      "Wilayah: " + region + ".",
+      "Batas harga atau anggaran: " + budget + ".",
+      "Susun laporan dalam Bahasa Indonesia dengan bagian: (1) ringkasan peluang, (2) masalah/kebutuhan pembeli, (3) segmen pelanggan prioritas, (4) alternatif dan pesaing yang perlu diverifikasi, (5) proposisi nilai dan pembeda, (6) kisaran harga uji beserta alasan dan asumsi, (7) kanal distribusi yang sesuai, (8) contoh pesan promosi, (9) eksperimen validasi 7 hari dengan metrik keberhasilan, dan (10) risiko serta rekomendasi keputusan.",
+      "JANGAN mengaku telah melakukan pencarian web, menghubungi calon pelanggan, memeriksa harga pesaing terkini, atau memvalidasi permintaan secara langsung jika tidak tersedia data tersebut. Pisahkan fakta umum, asumsi, dan hal yang harus diverifikasi. Jangan menjamin penjualan atau keuntungan. Prioritaskan cara validasi gratis dan etis."
+    ].join("\n\n");
+    try {
+      const {data:task,error} = await db().from("ai_tasks").insert({
+        owner_id:ownerId,
+        agent_key:"researcher",
+        title:"Riset pasar: " + product.slice(0,150),
+        instruction,
+        status:"pending"
+      }).select().single();
+      if (error) throw new Error("Gagal menyimpan tugas riset: " + error.message);
+      status.textContent = "Tugas tersimpan. AI Market Researcher sedang bekerja...";
+      const result = await invokeAgentWithRetry(task.id, nextAttempt => {
+        status.textContent = "Layanan AI sedang sibuk. Percobaan otomatis ke-" + nextAttempt + " dari 3...";
+      });
+      status.style.color = "#176b3a";
+      status.textContent = "Analisis awal selesai dan tersimpan di Task Center sebagai hasil menunggu tinjauan Owner. Buka daftar tugas untuk membaca laporan dan menyetujui atau menolaknya.";
+      await loadAll();
+      const marketTask = el("taskList").querySelector('[data-task-id="' + task.id + '"]');
+      if (marketTask) marketTask.scrollIntoView({behavior:"smooth",block:"center"});
+    } catch (error) {
+      status.style.color = "#b42335";
+      status.textContent = "Riset pasar belum berhasil diselesaikan: " + (error.message || String(error)) + ". Tugas yang sudah tersimpan tetap dapat diperiksa di Task Center.";
+      await loadAll();
+    } finally {
+      button.disabled = false;
+      button.textContent = "Mulai Analisis Pasar dengan AI";
+    }
+  });
+
   const workflowForm = el("businessWorkflowForm");
   if (workflowForm) workflowForm.addEventListener("submit", async event => {
     event.preventDefault();
