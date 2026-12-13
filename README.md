@@ -132,7 +132,7 @@ Dokumen ini mencatat arsitektur dan status implementasi berdasarkan kode reposit
 
 ## Status operasional pembayaran (pembaruan 13 Desember 2026)
 
-- Edge Function `midtrans-gateway` aktif pada versi 7 dengan verifikasi JWT dimatikan agar webhook Midtrans dapat masuk; notifikasi diverifikasi melalui signature.
+- Edge Function `midtrans-gateway` aktif pada versi 8 dengan verifikasi JWT dimatikan agar webhook Midtrans dapat masuk; notifikasi diverifikasi melalui signature.
 - Edge Function `super-endpoint` aktif pada versi 8 dan mewajibkan JWT.
 - Audit database terakhir menemukan dua pesanan paid yang masing-masing memiliki satu pemasukan, dua pesanan failed tanpa pemasukan, dan tidak menemukan duplikasi pemasukan.
 - Hasil tersebut adalah verifikasi teknis Sandbox, bukan persetujuan Midtrans Production atau bukti pendapatan nyata.
@@ -160,3 +160,18 @@ Dokumen ini mencatat arsitektur dan status implementasi berdasarkan kode reposit
 - Produk uji coba `tes produk aibcc` telah diubah menjadi draf agar tidak tampil pada katalog publik.
 - Pemeriksaan Supabase terakhir tidak menemukan temuan kritis; masih ada peringatan leaked-password protection dan fungsi SECURITY DEFINER yang harus dievaluasi.
 - Midtrans masih Sandbox. Produksi, KYC/approval merchant, unggah produk final, dan pengujian pembeli end-to-end masih menjadi syarat sebelum peluncuran transaksi nyata.
+
+
+## Uji penerimaan digital delivery
+
+Sebelum produk dijual:
+1. Login sebagai Owner.
+2. Buat produk dengan deskripsi, harga Rupiah bulat, dan file final.
+3. Terbitkan produk hanya setelah isi file, hak distribusi, harga, dan deskripsi diperiksa.
+4. Buka katalog dari jendela privat/perangkat lain dan pastikan produk tampil tanpa membocorkan path berkas privat.
+5. Lakukan pembelian Sandbox menggunakan data uji Midtrans.
+6. Pastikan webhook mengubah status pesanan menjadi `paid` dan hanya satu transaksi pemasukan tercatat.
+7. Kembali ke URL finish, isi email yang sama, dan periksa tautan unduhan.
+8. Pastikan unduhan berhasil, signed URL kedaluwarsa sekitar 10 menit, dan order pending/failed tidak memperoleh tautan.
+9. Uji email yang salah, order ID yang salah, dan pesanan belum lunas; semua harus ditolak.
+10. Jangan pindah ke Production sebelum KYC/approval merchant, kredensial Production, dan uji akhir disetujui Owner.
