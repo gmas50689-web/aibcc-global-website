@@ -759,6 +759,28 @@ footer strong{color:white}
     if(error){showError(error);await loadAll();return;}
     await loadAll();
   });
+  el("productList").addEventListener("click",async e=>{
+    const remove=e.target.closest("[data-product-delete]");
+    if(!remove||!ownerId||!db())return;
+    const product=products.find(p=>p.id===remove.dataset.productDelete);
+    if(!product)return;
+    if(!confirm("Hapus produk '"+product.name+"' beserta berkas digital privatnya? Tindakan ini tidak dapat dibatalkan."))return;
+    remove.disabled=true;
+    remove.textContent="Menghapus...";
+    try{
+      if(product.digital_file_path){
+        const {error:storageError}=await db().storage.from("aibcc-digital-products").remove([product.digital_file_path]);
+        if(storageError)throw new Error("Berkas belum berhasil dihapus: "+storageError.message);
+      }
+      const {error}=await db().from("business_products").delete().eq("id",product.id).eq("owner_id",ownerId);
+      if(error)throw error;
+      await loadAll();
+      alert("Produk dan berkas privat berhasil dihapus.");
+    }catch(error){
+      showError(error);
+      await loadAll();
+    }
+  });
   const backupButton = el("supabaseBackupExport");
   if (backupButton) backupButton.addEventListener("click", async () => {
     if (!ownerId || !db()) return;
