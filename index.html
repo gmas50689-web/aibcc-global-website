@@ -306,15 +306,15 @@ footer strong{color:white}
         <p style="font-size:13px;color:#64748b;margin:6px 0 12px">AI menyusun panduan Word dan lembar kerja Excel, lalu mengemasnya menjadi ZIP. Hasil otomatis selalu disimpan sebagai Draf untuk ditinjau Owner.</p>
         <form id="productAiForm">
           <label for="productAiName">Nama produk</label>
-          <input id="productAiName" required minlength="4" maxlength="160" placeholder="Contoh: Paket Administrasi Guru SMP" style="width:100%;padding:11px;margin:6px 0 10px">
+          <input id="productAiName" required minlength="4" maxlength="160" value="Paket Administrasi Guru SMP" style="width:100%;padding:11px;margin:6px 0 10px">
           <label for="productAiType">Jenis produk</label>
           <select id="productAiType" style="width:100%;padding:11px;margin:6px 0 10px">
             <option>Paket administrasi guru</option><option>LKPD dan perangkat pembelajaran</option><option>Bank soal dan asesmen</option><option>Game pembelajaran siap pakai</option><option>Template promosi UMKM</option><option>Panduan digital umum</option>
           </select>
           <label for="productAiAudience">Target pengguna</label>
-          <input id="productAiAudience" required minlength="3" maxlength="180" placeholder="Contoh: Guru SMP di Indonesia" style="width:100%;padding:11px;margin:6px 0 10px">
+          <input id="productAiAudience" required minlength="3" maxlength="180" value="Guru SMP di Indonesia" style="width:100%;padding:11px;margin:6px 0 10px">
           <label for="productAiBrief">Isi dan kebutuhan produk</label>
-          <textarea id="productAiBrief" required minlength="12" maxlength="2500" placeholder="Jelaskan isi yang harus dibuat, kebutuhan pengguna, dan hasil yang diharapkan..." style="width:100%;padding:11px;margin:6px 0 10px;min-height:100px"></textarea>
+          <textarea id="productAiBrief" required minlength="12" maxlength="2500" style="width:100%;padding:11px;margin:6px 0 10px;min-height:100px">Buat paket administrasi guru SMP yang praktis dan mudah diedit: jurnal mengajar harian, rekap kehadiran, rekap nilai dengan rumus rata-rata, catatan asesmen dan tindak lanjut remedial/pengayaan, refleksi guru, serta checklist administrasi mingguan. Sertakan petunjuk penggunaan, contoh pengisian, lembar kerja Excel yang rapi, dan catatan perlindungan data peserta didik. Gunakan istilah yang umum di sekolah Indonesia dan tandai bagian yang perlu disesuaikan dengan kebijakan sekolah.</textarea>
           <label for="productAiPrice">Harga rencana (Rp)</label>
           <input id="productAiPrice" type="number" min="1000" step="1000" required value="19000" style="width:100%;padding:11px;margin:6px 0 10px">
           <button id="productAiButton" class="btn" type="submit">Buat Produk dengan AI</button>
