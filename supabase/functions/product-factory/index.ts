@@ -104,14 +104,14 @@ Deno.serve(async (req: Request) => {
       }
       for (const bullet of (Array.isArray(section?.bullets) ? section.bullets : []).slice(0, 20)) {
         const value = clean(bullet, 1000);
-        if (value) children.push(new Paragraph({ text: value, bullet: { indent: 360 }, spacing: { after: 80 } }));
+        if (value) children.push(new Paragraph({ text: "• " + value, spacing: { after: 80 } }));
       }
     }
     if (Array.isArray(content.review_notes) && content.review_notes.length) {
       children.push(new Paragraph({ text: "CATATAN PENINJAUAN SEBELUM DIPUBLIKASIKAN", heading: HeadingLevel.HEADING_1, spacing: { before: 300 } }));
       for (const note of content.review_notes.slice(0, 12)) {
         const value = clean(note, 1000);
-        if (value) children.push(new Paragraph({ text: value, bullet: { indent: 360 } }));
+        if (value) children.push(new Paragraph({ text: "• " + value }));
       }
     }
     children.push(new Paragraph({ text: "Status: DRAF. Periksa fakta, ejaan, hak penggunaan aset, kesesuaian kebutuhan pengguna, dan kelengkapan sebelum produk diterbitkan atau dijual.", spacing: { before: 350 } }));
