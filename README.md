@@ -60,10 +60,25 @@ Kode frontend saat ini merujuk tabel:
 Pastikan tabel, kolom, indeks, dan kebijakan RLS di proyek Supabase sesuai dengan query aplikasi. Daftar ini adalah referensi dari kode frontend, bukan bukti bahwa semua tabel dan kebijakan telah diverifikasi langsung di database.
 
 ## Fungsi Supabase aktif
-Nama fungsi yang digunakan frontend adalah `super-endpoint`. Dashboard:
-https://supabase.com/dashboard/project/uaihktmdgvythgraxeir/functions/super-endpoint
+Fungsi aktif yang digunakan aplikasi:
+- `super-endpoint` v8 — memproses tugas AI Owner dan menyimpan hasil untuk ditinjau.
+- `product-factory` v2 — membuat paket produk digital melalui AI, menyusun dokumen Word dan lembar kerja Excel, mengemasnya menjadi ZIP, lalu menyimpan file secara privat dan membuat produk berstatus `draft`. Fungsi memerlukan sesi JWT dan memverifikasi role Owner.
+- `digital-delivery` v2 — memeriksa pembayaran lunas dan membuat tautan unduhan privat sementara.
+- `midtrans-gateway` v8 — menangani checkout dan notifikasi pembayaran Midtrans.
 
-**Penting:** folder `supabase/functions/ai-agent` yang ada di repositori merupakan kode lama dan bukan sumber fungsi aktif `super-endpoint`. Jangan deploy folder lama tersebut sebagai pengganti fungsi aktif. Simpan salinan sumber fungsi aktif ke repositori setelah sumber aslinya diambil dan diverifikasi dari Supabase Dashboard.
+Dashboard fungsi:
+- https://supabase.com/dashboard/project/uaihktmdgvythgraxeir/functions/super-endpoint
+- https://supabase.com/dashboard/project/uaihktmdgvythgraxeir/functions/product-factory
+- https://supabase.com/dashboard/project/uaihktmdgvythgraxeir/functions/digital-delivery
+- https://supabase.com/dashboard/project/uaihktmdgvythgraxeir/functions/midtrans-gateway
+
+**Penting:** folder `supabase/functions/ai-agent` yang ada di repositori merupakan kode lama dan bukan sumber fungsi aktif `super-endpoint`. Jangan deploy folder lama tersebut sebagai pengganti fungsi aktif. Sumber `product-factory` yang aktif disimpan pada `supabase/functions/product-factory/index.ts`.
+
+### Batas Product Factory AI
+- Hasil otomatis selalu dibuat sebagai draf; AI tidak menerbitkan produk ke katalog secara otomatis.
+- Paket awal berisi dokumen Word, lembar kerja Excel, dan petunjuk dalam ZIP. Materi tetap wajib ditinjau Owner sebelum dijual.
+- Untuk produk game pembelajaran, generator awal menyusun panduan dan bahan aktivitas; belum membuat aplikasi/game interaktif yang dapat dieksekusi.
+- Produksi harus diuji dari dashboard Owner untuk memastikan model AI, pembuatan berkas, unggah Storage, dan penyimpanan produk berhasil.
 
 Secrets yang dibutuhkan fungsi, sesuai konfigurasi terakhir:
 - `GEMINI_API_KEY` — API key Gemini, disimpan sebagai Supabase Function Secret.
