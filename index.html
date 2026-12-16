@@ -301,6 +301,26 @@ footer strong{color:white}
         <button class="btn">Simpan Produk</button>
       </form>
       <div id="productList"></div>
+      <div style="border-top:1px solid #e2eaf6;margin-top:22px;padding-top:18px">
+        <h4>✨ Produksi Produk Otomatis dengan AI</h4>
+        <p style="font-size:13px;color:#64748b;margin:6px 0 12px">AI menyusun panduan Word dan lembar kerja Excel, lalu mengemasnya menjadi ZIP. Hasil otomatis selalu disimpan sebagai Draf untuk ditinjau Owner.</p>
+        <form id="productAiForm">
+          <label for="productAiName">Nama produk</label>
+          <input id="productAiName" required minlength="4" maxlength="160" placeholder="Contoh: Paket Administrasi Guru SMP" style="width:100%;padding:11px;margin:6px 0 10px">
+          <label for="productAiType">Jenis produk</label>
+          <select id="productAiType" style="width:100%;padding:11px;margin:6px 0 10px">
+            <option>Paket administrasi guru</option><option>LKPD dan perangkat pembelajaran</option><option>Bank soal dan asesmen</option><option>Game pembelajaran siap pakai</option><option>Template promosi UMKM</option><option>Panduan digital umum</option>
+          </select>
+          <label for="productAiAudience">Target pengguna</label>
+          <input id="productAiAudience" required minlength="3" maxlength="180" placeholder="Contoh: Guru SMP di Indonesia" style="width:100%;padding:11px;margin:6px 0 10px">
+          <label for="productAiBrief">Isi dan kebutuhan produk</label>
+          <textarea id="productAiBrief" required minlength="12" maxlength="2500" placeholder="Jelaskan isi yang harus dibuat, kebutuhan pengguna, dan hasil yang diharapkan..." style="width:100%;padding:11px;margin:6px 0 10px;min-height:100px"></textarea>
+          <label for="productAiPrice">Harga rencana (Rp)</label>
+          <input id="productAiPrice" type="number" min="1000" step="1000" required value="19000" style="width:100%;padding:11px;margin:6px 0 10px">
+          <button id="productAiButton" class="btn" type="submit">Buat Produk dengan AI</button>
+        </form>
+        <p id="productAiStatus" role="status" aria-live="polite" style="margin-top:10px;white-space:pre-wrap"></p>
+      </div>
     </div>
 
     <div class="card">
@@ -698,6 +718,38 @@ footer strong{color:white}
       return;
     }
     if(remove){const {error}=await db().from("ai_tasks").delete().eq("id",remove.dataset.taskDelete).eq("owner_id",ownerId);if(error)return showError(error);await loadAll();}
+  });
+  el("productAiForm").addEventListener("submit",async e=>{
+    e.preventDefault();
+    if(!ownerId||!db())return;
+    const button=el("productAiButton");
+    const status=el("productAiStatus");
+    button.disabled=true;
+    button.textContent="AI sedang menyusun file...";
+    status.textContent="Menghasilkan materi, membuat Word dan Excel, lalu menyimpan paket ZIP secara privat. Proses dapat memerlukan beberapa saat.";
+    status.style.color="#40536f";
+    try{
+      const {data,error}=await db().functions.invoke("product-factory",{body:{
+        product_name:el("productAiName").value.trim(),
+        product_type:el("productAiType").value,
+        audience:el("productAiAudience").value.trim(),
+        brief:el("productAiBrief").value.trim(),
+        price:Number(el("productAiPrice").value)
+      }});
+      if(error)throw new Error(data?.error||error.message||"Produksi produk gagal.");
+      if(!data?.success)throw new Error(data?.error||"Produksi produk belum berhasil.");
+      status.textContent=data.message+"\nFile di dalam ZIP: "+(data.files||[]).join(", ")+".";
+      status.style.color="#08734b";
+      e.currentTarget.reset();
+      el("productAiPrice").value="19000";
+      await loadAll();
+    }catch(error){
+      status.textContent="Belum berhasil: "+(error?.message||String(error));
+      status.style.color="#b42335";
+    }finally{
+      button.disabled=false;
+      button.textContent="Buat Produk dengan AI";
+    }
   });
   el("productForm").addEventListener("submit",async e=>{
     e.preventDefault();
