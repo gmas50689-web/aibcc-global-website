@@ -465,7 +465,7 @@ footer strong{color:white}
     el("approvalCount").textContent = tasks.filter(t => t.status === "review").length+" Tugas";
   }
   function renderOperations() {
-    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><p>Berkas digital: '+(p.digital_file_path?"Tersimpan privat":"Belum diunggah")+'</p><select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
+    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><p>Berkas digital: '+(p.digital_file_path?"Tersimpan privat":"Belum diunggah")+'</p>'+(p.digital_file_path?'<button type="button" data-product-download="'+safe(p.id)+'">Unduh untuk diperiksa</button> ':'')+'<select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
     el("marketingList").innerHTML = campaigns.map(c => '<div style="padding:12px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><p>Kanal: '+safe((c.target_channels||["Website"]).join(", "))+'</p><p>Status: <b>'+safe(({planned:"Draf / menunggu persetujuan",approved:"Disetujui — siap diterbitkan manual",published:"Sudah diterbitkan"})[c.status]||c.status)+'</b></p>'+(c.schedule_at?'<p>Jadwal: '+safe(new Date(c.schedule_at).toLocaleString("id-ID"))+'</p>':'')+'<div style="white-space:pre-wrap">'+safe(c.content)+'</div>'+(c.published_url?'<p><a href="'+safe(c.published_url)+'" target="_blank" rel="noopener">Lihat publikasi</a></p>':'')+(c.status==="planned"?'<button type="button" data-campaign-approve="'+safe(c.id)+'">Setujui Konten</button> ':'')+(c.status==="approved"?'<button type="button" data-campaign-publish="'+safe(c.id)+'">Catat Sudah Diposting</button> ':'')+'<button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></div>').join("") || "<p>Belum ada kampanye.</p>";
     const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
@@ -812,6 +812,31 @@ footer strong{color:white}
     await loadAll();
   });
   el("productList").addEventListener("click",async e=>{
+    const download=e.target.closest("[data-product-download]");
+    if(download&&ownerId&&db()){
+      const product=products.find(p=>p.id===download.dataset.productDownload);
+      if(!product||!product.digital_file_path)return;
+      download.disabled=true;
+      const oldLabel=download.textContent;
+      download.textContent="Menyiapkan unduhan...";
+      try{
+        const {data,error}=await db().storage.from("aibcc-digital-products").createSignedUrl(product.digital_file_path,300,{download:true});
+        if(error||!data?.signedUrl)throw error||new Error("Tautan unduhan tidak tersedia.");
+        const response=await fetch(data.signedUrl);
+        if(!response.ok)throw new Error("File gagal diambil dari penyimpanan.");
+        const blob=await response.blob();
+        const url=URL.createObjectURL(blob);
+        const anchor=document.createElement("a");
+        anchor.href=url;
+        anchor.download=(product.name||"produk-aibcc").replace(/[^a-z0-9_-]/gi,"_")+".zip";
+        document.body.appendChild(anchor);
+        anchor.click();
+        anchor.remove();
+        setTimeout(()=>URL.revokeObjectURL(url),30000);
+      }catch(error){showError(error);}
+      finally{download.disabled=false;download.textContent=oldLabel;}
+      return;
+    }
     const remove=e.target.closest("[data-product-delete]");
     if(!remove||!ownerId||!db())return;
     const product=products.find(p=>p.id===remove.dataset.productDelete);
