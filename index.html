@@ -38,6 +38,22 @@ section{padding:70px 7%}
 .card .emoji{font-size:35px}
 .card h3{margin:12px 0;color:#102c55}
 .card p{color:#65748b;font-size:14px}
+.product-card{display:flex;flex-direction:column;gap:12px;min-height:260px;border:1px solid #dce7f7;border-radius:20px;padding:26px;background:linear-gradient(180deg,#fff 0%,#f9fbff 100%);box-shadow:0 12px 30px #092b5010;transition:transform .2s ease,box-shadow .2s ease}
+.product-card:hover{transform:translateY(-4px);box-shadow:0 18px 36px #092b5018}
+.product-icon{width:54px;height:54px;display:grid;place-items:center;border-radius:15px;background:#eaf3ff;font-size:28px}
+.product-card h3{color:#102c55;font-size:19px;line-height:1.35}
+.product-card .product-description{color:#61718a;font-size:14px;line-height:1.65}
+.product-price{font-size:20px;font-weight:800;color:#0d4fae;margin-top:auto}
+.product-buy{display:inline-flex;align-items:center;justify-content:center;min-height:46px;padding:12px 20px;border:0;border-radius:12px;background:linear-gradient(100deg,#1264e8,#087fc0);color:#fff;font-weight:700;font-size:14px;cursor:pointer;box-shadow:0 7px 16px #1264e833}
+.product-buy:hover{filter:brightness(1.06)}
+.catalog-note{max-width:900px;margin:0 auto 20px;padding:14px 17px;border:1px solid #c9dcfb;border-radius:12px;background:#edf5ff;color:#24466f;font-size:13px;text-align:center}
+.product-section-intro{max-width:720px;margin:0 auto 28px;text-align:center;color:#61718a}
+#publicProductCatalog{grid-template-columns:repeat(auto-fit,minmax(260px,1fr))}
+#publicCheckoutPanel{border:1px solid #dce7f7;border-radius:18px;box-shadow:0 12px 30px #092b5010}
+#publicCheckoutForm label{display:block;font-size:13px;font-weight:700;color:#243b5c;margin-top:10px}
+#publicCheckoutForm input{border:1px solid #ccd7e8;border-radius:9px}
+#publicCheckoutForm button{border:0;border-radius:12px;padding:12px 20px;background:#1264e8;color:#fff;font-weight:700;cursor:pointer}
+#publicCheckoutForm #checkoutCancelButton{background:#e8eef8;color:#243b5c}
 .about{background:var(--light)}
 .about-content{max-width:850px;margin:auto;text-align:center}
 .about-content p{margin-top:15px;color:#596a83}
@@ -122,13 +138,14 @@ footer strong{color:white}
 <section id="products" class="about">
  <div class="section-title">
   <h2>Produk Digital</h2>
-  <p>Temukan produk digital yang sedang kami kembangkan.</p>
+  <p>Produk digital praktis untuk mendukung kegiatan mengajar dan pemasaran UMKM.</p>
  </div>
  <div class="cards">
   <div class="card"><div class="emoji">📖</div><h3>E-Book & Modul</h3><p>Materi edukasi dan panduan digital.</p></div>
   <div class="card"><div class="emoji">📝</div><h3>Template & LKPD</h3><p>Perangkat pembelajaran siap dikembangkan.</p></div>
   <div class="card"><div class="emoji">🖼️</div><h3>Creative Assets</h3><p>Desain, ilustrasi, dan aset digital.</p></div>
  </div>
+ <div class="catalog-note">Katalog AIBCC Global menampilkan produk yang telah diterbitkan. Kanal pembayaran online masih dalam tahap aktivasi; pemesanan yang tampil saat ini menggunakan lingkungan uji coba.</div>
  <div id="publicProductCatalog" class="cards" aria-live="polite" style="margin-top:24px">
   <div class="card"><p>Memuat produk yang tersedia...</p></div>
  </div>
@@ -143,11 +160,11 @@ footer strong{color:white}
    <input id="checkoutCustomerEmail" type="email" required maxlength="200" style="width:100%;padding:12px;margin:8px 0">
    <label for="checkoutCustomerPhone">Nomor WhatsApp (opsional)</label>
    <input id="checkoutCustomerPhone" type="tel" maxlength="30" style="width:100%;padding:12px;margin:8px 0">
-   <button id="checkoutPayButton" class="btn" type="submit">Lanjut ke Pembayaran (Sandbox)</button>
+   <button id="checkoutPayButton" class="btn" type="submit">Lanjut ke Pembayaran Uji Coba</button>
    <button id="checkoutCancelButton" type="button" style="margin-left:8px">Batal</button>
    <p id="checkoutFeedback" aria-live="polite" style="margin-top:12px"></p>
   </form>
-  <small>Pembayaran saat ini masih dalam tahap uji coba. Jangan gunakan untuk transaksi uang sungguhan.</small>
+  <small style="display:block;margin-top:12px;color:#9a4b16;background:#fff5e8;border:1px solid #f4d3aa;padding:11px;border-radius:9px">Perhatian: pembayaran masih menggunakan Midtrans Sandbox. Jangan gunakan untuk transaksi uang sungguhan.</small>
  </div>
  <div class="card" id="digitalDelivery" style="max-width:650px;margin:24px auto">
   <h3>📥 Cek Pesanan & Unduh Produk</h3>
@@ -1365,7 +1382,7 @@ document.addEventListener("click", function(event) {
     const {data,error}=await client.from("business_products").select("id,name,price,description").eq("status","active").not("digital_file_path","is",null).order("created_at",{ascending:false});
     if(error)throw error;
     if(!data||!data.length){target.innerHTML='<div class="card"><h3>Produk segera hadir</h3><p>Produk yang diterbitkan Owner akan tampil di bagian ini.</p></div>';return;}
-    target.innerHTML=data.map(p=>'<div class="card"><div class="emoji">🛍️</div><h3>'+escapeHtml(p.name)+'</h3><p>'+escapeHtml(p.description||"Produk digital AIBCC Global.")+'</p><p>'+money(p.price)+'</p><button type="button" data-buy-product="'+escapeHtml(p.id)+'" data-buy-name="'+escapeHtml(p.name)+'" data-buy-price="'+Number(p.price)+'">Pesan Sekarang</button></div>').join("");
+    target.innerHTML=data.map(p=>'<article class="product-card"><div class="product-icon">📦</div><h3>'+escapeHtml(p.name)+'</h3><p class="product-description">'+escapeHtml(p.description||"Produk digital AIBCC Global.")+'</p><div class="product-price">'+money(p.price)+'</div><button class="product-buy" type="button" data-buy-product="'+escapeHtml(p.id)+'" data-buy-name="'+escapeHtml(p.name)+'" data-buy-price="'+Number(p.price)+'">Lihat detail & pemesanan uji coba</button></article>').join("");
     target.addEventListener("click",event=>{
       const button=event.target.closest("[data-buy-product]");
       if(!button)return;
