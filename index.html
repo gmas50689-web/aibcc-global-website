@@ -1381,7 +1381,15 @@ document.addEventListener("click", function(event) {
   try{
     const {data,error}=await client.from("business_products").select("id,name,price,description").eq("status","active").not("digital_file_path","is",null).order("created_at",{ascending:false});
     if(error)throw error;
-    if(!data||!data.length){target.innerHTML='<div class="card"><h3>Produk segera hadir</h3><p>Produk yang diterbitkan Owner akan tampil di bagian ini.</p></div>';return;}
+    if(!data||!data.length){
+      const previews=[
+        {icon:"📚",name:"Paket Administrasi Guru SMP",price:19000,desc:"Perangkat administrasi guru dalam format Word dan Excel, termasuk presensi, pengolahan nilai, jurnal mengajar, tindak lanjut, dan refleksi."},
+        {icon:"🎮",name:"Game Pembelajaran Ekosistem",price:15000,desc:"Paket permainan pembelajaran berisi panduan guru, kartu organisme dan peristiwa, misi siswa, kunci konsep, rubrik, dan lembar penilaian."},
+        {icon:"📣",name:"Template Promosi UMKM — Konten 30 Hari",price:15000,desc:"Panduan promosi, kalender konten 30 hari, caption, ide visual, naskah video pendek, CTA, dan checklist publikasi."}
+      ];
+      target.innerHTML=previews.map(p=>'<article class="product-card"><div class="product-icon">'+p.icon+'</div><h3>'+escapeHtml(p.name)+'</h3><p class="product-description">'+escapeHtml(p.desc)+'</p><div class="product-price">'+money(p.price)+'</div><span style="display:inline-block;width:max-content;padding:7px 10px;border-radius:20px;background:#fff3df;color:#89520b;font-size:12px;font-weight:700">Pratinjau — belum tersedia untuk dibeli</span></article>').join("");
+      return;
+    }
     target.innerHTML=data.map(p=>'<article class="product-card"><div class="product-icon">📦</div><h3>'+escapeHtml(p.name)+'</h3><p class="product-description">'+escapeHtml(p.description||"Produk digital AIBCC Global.")+'</p><div class="product-price">'+money(p.price)+'</div><button class="product-buy" type="button" data-buy-product="'+escapeHtml(p.id)+'" data-buy-name="'+escapeHtml(p.name)+'" data-buy-price="'+Number(p.price)+'">Lihat detail & pemesanan uji coba</button></article>').join("");
     target.addEventListener("click",event=>{
       const button=event.target.closest("[data-buy-product]");
