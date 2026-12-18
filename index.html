@@ -84,6 +84,41 @@ footer strong{color:white}
 #ownerAuthStatus{margin-top:13px;font-size:13px;line-height:1.5;color:#40536f;overflow-wrap:anywhere}
 #ownerWorkspace,.owner-only{display:none}
 #ownerLogout{float:right;background:#dce8fa;color:#12345c;border:0;border-radius:20px;padding:8px 14px;cursor:pointer;font-weight:bold}
+
+/* AIBCC Global storefront refresh — responsive customer-first presentation */
+:root{--navy:#081a36;--blue:#1769e8;--cyan:#27c7e8;--gold:#d8ad55;--ink:#172b49;--muted:#66758d}
+body{font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Arial,sans-serif;background:#f7f9fd;color:var(--ink)}
+header{position:sticky;top:0;z-index:50;padding:14px 6%;background:rgba(7,21,47,.96);backdrop-filter:blur(14px);box-shadow:0 8px 28px #06152b25}
+.logo{letter-spacing:.4px}nav{align-items:center;gap:clamp(10px,2vw,24px)}nav a{font-weight:650;font-size:13px}
+.hero{position:relative;overflow:hidden;min-height:490px;padding:clamp(58px,8vw,104px) 7%;background:radial-gradient(circle at 82% 25%,#1e83d766,transparent 28%),linear-gradient(125deg,#06142e 0%,#0b3470 58%,#075b8b 100%)}
+.hero:after{content:"";position:absolute;width:430px;height:430px;border:1px solid #ffffff20;border-radius:50%;right:4%;top:12%;box-shadow:0 0 0 45px #ffffff08,0 0 0 95px #ffffff06;pointer-events:none}
+.hero-content{position:relative;z-index:1;max-width:720px}
+.hero .tag{display:inline-flex;padding:8px 13px;border:1px solid #70dfff55;border-radius:999px;background:#ffffff0c;color:#8beaff;letter-spacing:1.4px}
+.hero h1{max-width:720px;font-size:clamp(40px,6vw,68px);letter-spacing:-1.7px}
+.hero p{font-size:clamp(16px,2vw,19px);line-height:1.8;color:#dceaff}
+.hero .btn{background:linear-gradient(100deg,#37d2e9,#d8b45e);color:#071a36;padding:15px 25px;border-radius:13px;box-shadow:0 12px 30px #00152c55}
+.hero-art{position:relative;z-index:1;font-size:clamp(80px,12vw,145px);filter:drop-shadow(0 16px 28px #00cfff55)}
+section{padding:clamp(48px,7vw,78px) 7%}
+.section-title h2{font-size:clamp(27px,4vw,36px);letter-spacing:-.7px}
+#products{background:linear-gradient(180deg,#f7f9fd,#fff)}
+#products .cards:first-of-type .card{border:1px solid #e5ebf5;box-shadow:0 10px 28px #112c5010}
+.catalog-note{border:1px solid #d8e5f8;background:#eff5ff;color:#29466c;border-radius:14px;padding:15px 18px;line-height:1.65}
+#publicProductCatalog{gap:20px}
+.product-card{border:1px solid #e2e9f4;border-radius:20px;padding:25px;background:#fff;box-shadow:0 12px 34px #142b4c0c}
+.product-card:hover{border-color:#a9c7f3;transform:translateY(-5px)}
+.product-icon{background:linear-gradient(145deg,#e8f2ff,#e8fbff);color:#1255b3}
+.product-price{color:#114d9e;font-size:22px}
+.product-buy{border-radius:12px;background:linear-gradient(100deg,#145ed1,#087fae);min-height:48px}
+#publicCheckoutPanel,#digitalDelivery{border:1px solid #e1e9f4;border-radius:20px;box-shadow:0 18px 48px #0c2c5012;background:#fff;padding:clamp(22px,4vw,34px)}
+#publicCheckoutPanel h3,#digitalDelivery h3{font-size:22px;color:#102c55}
+#publicCheckoutForm input,#digitalDeliveryForm input{width:100%;padding:13px 14px!important;border:1px solid #d5deeb!important;border-radius:11px!important;background:#fbfcff}
+#publicCheckoutForm input:focus,#digitalDeliveryForm input:focus{outline:3px solid #1769e822;border-color:#1769e8!important}
+#checkoutPayButton,#deliveryCheckButton{border-radius:12px}
+#digitalDelivery{background:linear-gradient(145deg,#fff,#f2f7ff)}
+#dashboard{background:#f2f6fc}
+footer{background:#07152f;padding:38px 7%;line-height:2}
+@media(max-width:700px){header{position:relative;justify-content:center;text-align:center}nav{justify-content:center}nav a{font-size:12px}.hero{min-height:unset;text-align:left}.hero-art{display:none}.hero:after{right:-180px;top:25%}section{padding-left:5%;padding-right:5%}#publicProductCatalog{grid-template-columns:1fr}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -96,17 +131,18 @@ footer strong{color:white}
   <a href="#about">Tentang Kami</a>
   <a href="#services">Layanan</a>
   <a href="#products">Produk</a>
-  <a href="#dashboard">Dashboard</a>
+  <a href="#digitalDelivery">Pesanan Saya</a>
+  <a href="#dashboard">Owner</a>
  </nav>
 </header>
 
 <main>
 <section class="hero" id="home">
  <div class="hero-content">
-  <div class="tag">ARTIFICIAL INTELLIGENCE BUSINESS</div>
-  <h1>Membangun Masa Depan Bisnis dengan AI</h1>
-  <p>AIBCC Global menghadirkan solusi bisnis digital, kreativitas, produk digital, dan teknologi kecerdasan buatan untuk masa depan yang lebih baik.</p>
-  <a class="btn" href="#services">Jelajahi Layanan →</a>
+  <div class="tag">AIBCC GLOBAL · DIGITAL PRODUCTS</div>
+  <h1>Solusi Digital Praktis untuk Mengajar dan Mengembangkan Usaha.</h1>
+  <p>Temukan perangkat kerja guru, media pembelajaran, dan perlengkapan promosi UMKM yang dirancang agar pekerjaan lebih mudah, rapi, dan efisien.</p>
+  <a class="btn" href="#products">Jelajahi Katalog Produk →</a>
  </div>
  <div class="hero-art">🤖 🌐</div>
 </section>
@@ -145,12 +181,12 @@ footer strong{color:white}
   <div class="card"><div class="emoji">📝</div><h3>Template & LKPD</h3><p>Perangkat pembelajaran siap dikembangkan.</p></div>
   <div class="card"><div class="emoji">🖼️</div><h3>Creative Assets</h3><p>Desain, ilustrasi, dan aset digital.</p></div>
  </div>
- <div class="catalog-note">Katalog AIBCC Global menampilkan produk yang telah diterbitkan. Kanal pembayaran online masih dalam tahap aktivasi; pemesanan yang tampil saat ini menggunakan lingkungan uji coba.</div>
+ <div class="catalog-note"><strong>Belanja dengan jelas dan aman.</strong> Produk yang dapat dibeli akan ditampilkan setelah diterbitkan. Saat ini checkout masih berada di lingkungan uji coba (Sandbox), sehingga belum menerima pembayaran sungguhan.</div>
  <div id="publicProductCatalog" class="cards" aria-live="polite" style="margin-top:24px">
   <div class="card"><p>Memuat produk yang tersedia...</p></div>
  </div>
  <div id="publicCheckoutPanel" class="card" style="display:none;max-width:650px;margin:24px auto">
-  <h3>🛒 Pemesanan Produk</h3>
+  <h3>🛒 Detail Pemesanan</h3>
   <p id="checkoutProductLabel"></p>
   <form id="publicCheckoutForm">
    <input type="hidden" id="checkoutProductId">
@@ -167,8 +203,8 @@ footer strong{color:white}
   <small style="display:block;margin-top:12px;color:#9a4b16;background:#fff5e8;border:1px solid #f4d3aa;padding:11px;border-radius:9px">Perhatian: pembayaran masih menggunakan Midtrans Sandbox. Jangan gunakan untuk transaksi uang sungguhan.</small>
  </div>
  <div class="card" id="digitalDelivery" style="max-width:650px;margin:24px auto">
-  <h3>📥 Cek Pesanan & Unduh Produk</h3>
-  <p>Masukkan nomor pesanan dan email yang digunakan saat checkout. Unduhan hanya tersedia setelah pembayaran terkonfirmasi.</p>
+  <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span style="font-size:30px">📦</span><div><h3>Pesanan Saya</h3><p style="color:#66758d;font-size:14px">Pusat pemeriksaan pesanan dan akses unduhan digital.</p></div></div>
+  <p>Masukkan nomor pesanan dan email yang digunakan saat checkout. Tautan unduhan hanya akan diberikan setelah sistem memverifikasi pembayaran.</p>
   <form id="digitalDeliveryForm">
    <label for="deliveryOrderId">Nomor pesanan</label>
    <input id="deliveryOrderId" required maxlength="120" placeholder="Contoh: AIBCC-..." style="width:100%;padding:12px;margin:8px 0">
