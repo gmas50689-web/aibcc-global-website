@@ -530,7 +530,7 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     el("approvalCount").textContent = tasks.filter(t => t.status === "review").length+" Tugas";
   }
   function renderOperations() {
-    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><p>Berkas digital: '+(p.digital_file_path?"Tersimpan privat":"Belum diunggah")+'</p>'+(p.digital_file_path?'<button type="button" data-product-download="'+safe(p.id)+'">Unduh untuk diperiksa</button> ':'')+'<select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
+    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><p>Berkas digital: '+(p.digital_file_path?"Tersimpan privat":"Belum diunggah")+'</p>'+(p.digital_file_path?'<button type="button" data-product-audit="'+safe(p.id)+'">Audit isi ZIP</button> <button type="button" data-product-download="'+safe(p.id)+'">Unduh untuk diperiksa</button><pre data-product-audit-result="'+safe(p.id)+'" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#f3f7ff;padding:12px;border-radius:8px;margin-top:10px;font-size:12px"></pre> ':'')+'<select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
     el("marketingList").innerHTML = campaigns.map(c => '<div style="padding:12px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><p>Kanal: '+safe((c.target_channels||["Website"]).join(", "))+'</p><p>Status: <b>'+safe(({planned:"Draf / menunggu persetujuan",approved:"Disetujui — siap diterbitkan manual",published:"Sudah diterbitkan"})[c.status]||c.status)+'</b></p>'+(c.schedule_at?'<p>Jadwal: '+safe(new Date(c.schedule_at).toLocaleString("id-ID"))+'</p>':'')+'<div style="white-space:pre-wrap">'+safe(c.content)+'</div>'+(c.published_url?'<p><a href="'+safe(c.published_url)+'" target="_blank" rel="noopener">Lihat publikasi</a></p>':'')+(c.status==="planned"?'<button type="button" data-campaign-approve="'+safe(c.id)+'">Setujui Konten</button> ':'')+(c.status==="approved"?'<button type="button" data-campaign-publish="'+safe(c.id)+'">Catat Sudah Diposting</button> ':'')+'<button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></div>').join("") || "<p>Belum ada kampanye.</p>";
     const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
@@ -877,6 +877,39 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     await loadAll();
   });
   el("productList").addEventListener("click",async e=>{
+    const audit=e.target.closest("[data-product-audit]");
+    if(audit&&ownerId&&db()){
+      const product=products.find(p=>p.id===audit.dataset.productAudit);
+      if(!product||!product.digital_file_path)return;
+      audit.disabled=true;
+      const oldLabel=audit.textContent;
+      audit.textContent="Mengaudit ZIP...";
+      const reportBox=el("productList").querySelector('[data-product-audit-result="'+product.id+'"]');
+      if(reportBox){reportBox.style.display="block";reportBox.textContent="Membaca arsip privat dan mengekstrak teks dokumen. Mohon tunggu...";}
+      try{
+        const {data,error}=await db().functions.invoke("owner-product-audit",{body:{product_id:product.id}});
+        if(error)throw new Error(data?.error||error.message||"Audit gagal dijalankan.");
+        if(!data?.success||!data?.report)throw new Error(data?.error||"Laporan audit tidak diterima.");
+        const report=data.report;
+        const summary=[
+          "STATUS AUDIT: "+data.audit_status,
+          "Produk: "+report.product_name,
+          "Ukuran ZIP: "+report.zip_bytes+" byte",
+          "File di dalam ZIP: "+report.archive_entry_count,
+          "File yang diperiksa: "+(report.files||[]).map(x=>x.name+" ("+x.bytes+" byte)").join(", "),
+          "Pemeriksaan: "+JSON.stringify(report.checks,null,2),
+          "----- TEKS YANG BERHASIL DIEKSTRAK -----",
+          report.content_preview||"(Tidak ada teks yang berhasil diekstrak.)",
+          "----- BATASAN AUDIT -----",
+          (report.limitations||[]).join("\\n")
+        ].join("\\n\\n");
+        if(reportBox){reportBox.textContent=summary;reportBox.style.background="#edf8f1";reportBox.style.color="#174a2a";}
+        alert("Audit ZIP selesai dan laporannya tersimpan di database Owner. Baca hasil audit yang tampil pada kartu produk.");
+      }catch(error){
+        if(reportBox){reportBox.textContent="Audit belum berhasil: "+(error.message||String(error));reportBox.style.background="#fff0f0";reportBox.style.color="#9b1c1c";}
+      }finally{audit.disabled=false;audit.textContent=oldLabel;}
+      return;
+    }
     const download=e.target.closest("[data-product-download]");
     if(download&&ownerId&&db()){
       const product=products.find(p=>p.id===download.dataset.productDownload);
