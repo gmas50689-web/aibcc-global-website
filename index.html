@@ -1506,13 +1506,23 @@ document.addEventListener("click", function(event) {
       feedback.textContent="Memeriksa status pembayaran yang tercatat di server...";
       link.textContent="";
       try{
-        const response=await fetch("https://uaihktmdgvythgraxeir.supabase.co/functions/v1/digital-delivery",{
-          method:"POST",
-          headers:{"Content-Type":"application/json","apikey":"sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO"},
-          body:JSON.stringify({order_id:orderInput.value.trim(),email:emailInput.value.trim().toLowerCase()})
-        });
-        const result=await response.json();
-        if(!response.ok||!result.success)throw new Error(result.error||"Unduhan belum tersedia.");
+        let result=null;
+        let lastError=null;
+        for(let attempt=0;attempt<3;attempt++){
+          const response=await fetch("https://uaihktmdgvythgraxeir.supabase.co/functions/v1/digital-delivery",{
+            method:"POST",
+            headers:{"Content-Type":"application/json","apikey":"sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO"},
+            body:JSON.stringify({order_id:orderInput.value.trim(),email:emailInput.value.trim().toLowerCase()})
+          });
+          const payload=await response.json().catch(()=>({}));
+          if(response.ok&&payload.success){result=payload;break;}
+          lastError=new Error(payload.error||"Unduhan belum tersedia.");
+          const paymentPending=response.status===404&&String(payload.error||"").toLowerCase().includes("pembayaran belum terkonfirmasi");
+          if(!paymentPending||attempt===2)throw lastError;
+          feedback.textContent="Pembayaran belum terdeteksi. Sistem akan memeriksa kembali secara otomatis ("+(attempt+1)+"/2)...";
+          await new Promise(resolve=>setTimeout(resolve,2500));
+        }
+        if(!result)throw lastError||new Error("Unduhan belum tersedia.");
         feedback.textContent="Pembayaran terkonfirmasi. Produk: "+result.product_name+". Tautan unduhan berlaku 10 menit.";
         const a=document.createElement("a");
         a.href=result.download_url;
