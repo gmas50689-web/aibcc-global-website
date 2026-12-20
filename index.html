@@ -5,6 +5,13 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>AIBCC Global | AI for a Better Future</title>
 <meta name="description" content="AIBCC Global - Solusi bisnis digital, produk kreatif dan teknologi AI.">
+<meta name="theme-color" content="#07152f">
+<link rel="manifest" href="./manifest.json">
+<link rel="icon" href="./icon.svg" type="image/svg+xml">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="AIBCC Global">
 <style>
 :root {
   --navy:#07152f;
@@ -119,10 +126,15 @@ section{padding:clamp(48px,7vw,78px) 7%}
 footer{background:#07152f;padding:38px 7%;line-height:2}
 @media(max-width:700px){header{position:relative;justify-content:center;text-align:center}nav{justify-content:center}nav a{font-size:12px}.hero{min-height:unset;text-align:left}.hero-art{display:none}.hero:after{right:-180px;top:25%}section{padding-left:5%;padding-right:5%}#publicProductCatalog{grid-template-columns:1fr}}
 
+
+#aibccInstallButton{position:fixed;right:16px;bottom:18px;z-index:9999;border:0;border-radius:999px;padding:13px 18px;background:linear-gradient(100deg,#1769e8,#087fae);color:#fff;font-weight:800;font-size:14px;box-shadow:0 8px 24px #06152f55;cursor:pointer}
+#aibccInstallButton:focus-visible{outline:3px solid #27c7e8;outline-offset:3px}
+@media(max-width:600px){#aibccInstallButton{right:12px;bottom:12px;padding:12px 15px}}
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
 <body>
+<button id="aibccInstallButton" type="button" aria-label="Pasang aplikasi AIBCC Global">＋ Pasang Aplikasi</button>
 
 <header>
  <div class="logo">AIBCC <span>GLOBAL</span></div>
@@ -1517,6 +1529,35 @@ document.addEventListener("click", function(event) {
     });
   }
  })();
+</script>
+
+<script>
+/* AIBCC Global PWA: install prompt and safe offline shell. */
+(function(){
+  const installButton=document.getElementById("aibccInstallButton");
+  let installPrompt=null;
+  const isInstalled=()=>window.matchMedia("(display-mode: standalone)").matches||window.navigator.standalone===true;
+  if(isInstalled()) installButton.hidden=true;
+  window.addEventListener("beforeinstallprompt",event=>{
+    event.preventDefault();
+    installPrompt=event;
+    installButton.textContent="＋ Pasang AIBCC";
+  });
+  installButton.addEventListener("click",async()=>{
+    if(installPrompt){
+      installPrompt.prompt();
+      const choice=await installPrompt.userChoice;
+      installPrompt=null;
+      if(choice&&choice.outcome==="accepted") installButton.hidden=true;
+    }else{
+      alert('Untuk memasang AIBCC Global: buka menu ⋮ Chrome, lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".');
+    }
+  });
+  window.addEventListener("appinstalled",()=>{installButton.hidden=true;installPrompt=null;});
+  if("serviceWorker" in navigator && (location.protocol==="https:"||location.hostname==="localhost")){
+    window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(error=>console.warn("AIBCC offline shell:",error)));
+  }
+})();
 </script>
 </body>
 </html>
