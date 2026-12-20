@@ -130,6 +130,34 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
 #aibccInstallButton{position:fixed;right:16px;bottom:18px;z-index:9999;border:0;border-radius:999px;padding:13px 18px;background:linear-gradient(100deg,#1769e8,#087fae);color:#fff;font-weight:800;font-size:14px;box-shadow:0 8px 24px #06152f55;cursor:pointer}
 #aibccInstallButton:focus-visible{outline:3px solid #27c7e8;outline-offset:3px}
 @media(max-width:600px){#aibccInstallButton{right:12px;bottom:12px;padding:12px 15px}}
+
+/* AIBCC Virtual Office — animated team scene, with truthful task states */
+.virtual-office{margin:24px 0;padding:22px;border-radius:22px;background:linear-gradient(135deg,#071a35,#123d70 62%,#0c6078);color:#fff;overflow:hidden;position:relative;box-shadow:0 18px 44px #071a3530}
+.virtual-office:before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 80% 0%,#39d6ef30,transparent 35%);pointer-events:none}
+.vo-head{position:relative;display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:18px}
+.vo-head h3{color:#fff;font-size:20px}.vo-head p{color:#c8d9ef;font-size:13px}
+.vo-live{font-size:11px;padding:6px 10px;border-radius:30px;background:#ffffff18;border:1px solid #ffffff30;color:#dff9ff}
+.vo-grid{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.vo-room{min-height:166px;padding:13px 10px 11px;border-radius:15px;background:#ffffff12;border:1px solid #ffffff20;text-align:center;backdrop-filter:blur(5px)}
+.vo-scene{height:86px;display:flex;align-items:flex-end;justify-content:center;gap:5px;position:relative}
+.vo-desk{width:84px;height:22px;border-radius:6px 6px 3px 3px;background:linear-gradient(#d6b37b,#9d7547);position:absolute;bottom:5px;box-shadow:0 5px 0 #674b35}
+.vo-screen{position:absolute;bottom:28px;width:34px;height:25px;border:3px solid #b6d7e8;border-radius:4px;background:#123b55;z-index:2}
+.vo-screen:after{content:"";position:absolute;left:12px;bottom:-7px;width:5px;height:6px;background:#b6d7e8}
+.vo-person{font-size:36px;z-index:3;position:relative;transform-origin:50% 100%;filter:drop-shadow(0 3px 2px #00152c70);animation:voWork 1.8s ease-in-out infinite}
+.vo-room:nth-child(2n) .vo-person{animation-delay:-.7s}.vo-room:nth-child(3n) .vo-person{animation-delay:-1.2s}
+.vo-room[data-state="idle"] .vo-person{animation:voIdle 3s ease-in-out infinite}
+.vo-room[data-state="pending"] .vo-person{animation:voWait 2.4s ease-in-out infinite}
+.vo-room h4{font-size:13px;margin-top:5px;color:#fff}.vo-state{font-size:11px;color:#c9def1;margin-top:2px}
+.vo-room[data-state="working"] .vo-state{color:#8ff4d1}.vo-room[data-state="review"] .vo-state{color:#ffe29a}
+.vo-room[data-state="pending"] .vo-state{color:#ffcf9a}
+.vo-summary{position:relative;margin-top:15px;padding-top:12px;border-top:1px solid #ffffff25;color:#d3e5f7;font-size:12px;display:flex;gap:16px;flex-wrap:wrap}
+.vo-summary b{color:#fff}
+@keyframes voWork{0%,100%{transform:rotate(-4deg) translateY(0)}50%{transform:rotate(5deg) translateY(-4px)}}
+@keyframes voIdle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
+@keyframes voWait{0%,100%{transform:rotate(0)}50%{transform:rotate(-8deg)}}
+@media(max-width:760px){.vo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vo-room{min-height:150px}}
+@media(prefers-reduced-motion:reduce){.vo-person{animation:none!important}}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -291,6 +319,22 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     <h3>👥 Tim AI AIBCC Global</h3>
     <div id="aiTeam"></div>
   </div>
+
+
+  <section class="virtual-office" id="virtualOffice" aria-label="Kantor virtual AIBCC Global">
+    <div class="vo-head"><div><h3>🏢 Kantor Virtual AIBCC Global</h3><p>Aktivitas tim mengikuti status tugas yang tercatat di sistem.</p></div><span class="vo-live" id="voConnection">MENUNGGU DATA SISTEM</span></div>
+    <div class="vo-grid" id="virtualOfficeGrid">
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">👩‍💻</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>CEO & Strategi</h4><p class="vo-state">Menunggu data</p></article>
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">🧑‍🔬</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>Riset Pasar</h4><p class="vo-state">Menunggu data</p></article>
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">👨‍🏫</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>Produksi Produk</h4><p class="vo-state">Menunggu data</p></article>
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">👩‍🎨</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>Desain Kreatif</h4><p class="vo-state">Menunggu data</p></article>
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">🧑‍💻</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>Konten & Marketing</h4><p class="vo-state">Menunggu data</p></article>
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">👩‍💼</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>Keuangan</h4><p class="vo-state">Menunggu data</p></article>
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">🧑‍💼</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>Penjualan</h4><p class="vo-state">Menunggu data</p></article>
+      <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">👩‍💻</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>SEO & Distribusi</h4><p class="vo-state">Menunggu data</p></article>
+    </div>
+    <div class="vo-summary" id="voSummary"><span><b>0</b> sedang bekerja</span><span><b>0</b> menunggu tinjauan</span><span><b>0</b> antrean</span></div>
+  </section>
 
   <div class="card" id="marketIntelligence" style="margin-top:25px;border:2px solid #16a5a1">
     <h3>🔎 AI Market Intelligence — Riset Pasar</h3>
@@ -515,6 +559,34 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
       const [agentResult, taskRows, productRows, campaignRows, financeRows, destinationRows, withdrawalRows] = results;
       if(agentResult.error) throw agentResult.error;
       const agents = agentResult.data || [];
+      const officeRoles = [
+        {key:"ceo",name:"CEO & Strategi",emoji:"👩‍💻"},
+        {key:"researcher",name:"Riset Pasar",emoji:"🧑‍🔬"},
+        {key:"product",name:"Produksi Produk",emoji:"👨‍🏫"},
+        {key:"designer",name:"Desain Kreatif",emoji:"👩‍🎨"},
+        {key:"content",name:"Konten & Marketing",emoji:"🧑‍💻"},
+        {key:"finance",name:"Keuangan",emoji:"👩‍💼"},
+        {key:"sales",name:"Penjualan",emoji:"🧑‍💼"},
+        {key:"seo",name:"SEO & Distribusi",emoji:"👩‍💻"}
+      ];
+      const officeTasks = taskRows || [];
+      const officeGrid = el("virtualOfficeGrid");
+      if (officeGrid) {
+        let working=0, review=0, pending=0;
+        officeGrid.innerHTML = officeRoles.map(role => {
+          const related=officeTasks.filter(t=>String(t.agent_key||"").toLowerCase()===role.key);
+          const active=related.filter(t=>t.status==="in_progress").length;
+          const reviewing=related.filter(t=>t.status==="review").length;
+          const queued=related.filter(t=>t.status==="pending").length;
+          let state="idle", label="Siaga — belum ada tugas aktif";
+          if(active){state="working";label=active+" tugas sedang diproses";working+=active;}
+          else if(reviewing){state="review";label=reviewing+" hasil menunggu tinjauan";review+=reviewing;}
+          else if(queued){state="pending";label=queued+" tugas dalam antrean";pending+=queued;}
+          return '<article class="vo-room" data-state="'+state+'"><div class="vo-scene"><span class="vo-person">'+role.emoji+'</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>'+role.name+'</h4><p class="vo-state">'+label+'</p></article>';
+        }).join("");
+        const conn=el("voConnection"); if(conn) conn.textContent="DATA OWNER TERSINKRON";
+        const summary=el("voSummary"); if(summary) summary.innerHTML='<span><b>'+working+'</b> tugas aktif</span><span><b>'+review+'</b> menunggu tinjauan</span><span><b>'+pending+'</b> dalam antrean</span>';
+      }
       tasks = taskRows; products = productRows; campaigns = campaignRows; finances = financeRows; payoutDestinations = destinationRows; withdrawalRequests = withdrawalRows;
       el("aiTeam").innerHTML = agents.map(a => '<p style="padding:10px;border-bottom:1px solid #eee">🤖 '+safe(a.name)+' — <b>'+safe(a.status)+'</b></p>').join("") || "<p>Belum ada agent.</p>";
       const select = el("taskAgent");
