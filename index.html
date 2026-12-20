@@ -229,7 +229,7 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
   <div class="card"><div class="emoji">📝</div><h3>Template & LKPD</h3><p>Perangkat pembelajaran siap dikembangkan.</p></div>
   <div class="card"><div class="emoji">🖼️</div><h3>Creative Assets</h3><p>Desain, ilustrasi, dan aset digital.</p></div>
  </div>
- <div class="catalog-note"><strong>Belanja dengan jelas dan aman.</strong> Produk yang dapat dibeli akan ditampilkan setelah diterbitkan. Checkout DOKU sedang disiapkan dan akan diuji terlebih dahulu sebelum menerima pembayaran sungguhan.</div>
+ <div class="catalog-note"><strong>Belanja dengan jelas dan aman.</strong> Pilih produk lalu tekan Beli Sekarang. Untuk tautan langsung, pembeli dapat membuka halaman produk yang dibagikan tanpa mencari di katalog.</div>
  <div id="publicProductCatalog" class="cards" aria-live="polite" style="margin-top:24px">
   <div class="card"><p>Memuat produk yang tersedia...</p></div>
  </div>
@@ -1602,7 +1602,19 @@ document.addEventListener("click", function(event) {
       target.innerHTML=previews.map(p=>'<article class="product-card"><div class="product-icon">'+p.icon+'</div><h3>'+escapeHtml(p.name)+'</h3><p class="product-description">'+escapeHtml(p.desc)+'</p><div class="product-price">'+money(p.price)+'</div><span style="display:inline-block;width:max-content;padding:7px 10px;border-radius:20px;background:#fff3df;color:#89520b;font-size:12px;font-weight:700">Pratinjau — belum tersedia untuk dibeli</span></article>').join("");
       return;
     }
-    target.innerHTML=data.map(p=>'<article class="product-card"><div class="product-icon">📦</div><h3>'+escapeHtml(p.name)+'</h3><p class="product-description">'+escapeHtml(p.description||"Produk digital AIBCC Global.")+'</p><div class="product-price">'+money(p.price)+'</div><button class="product-buy" type="button" data-buy-product="'+escapeHtml(p.id)+'" data-buy-name="'+escapeHtml(p.name)+'" data-buy-price="'+Number(p.price)+'">Lihat detail & pemesanan uji coba</button></article>').join("");
+    target.innerHTML=data.map(p=>'<article class="product-card"><div class="product-icon">📦</div><h3>'+escapeHtml(p.name)+'</h3><p class="product-description">'+escapeHtml(p.description||"Produk digital AIBCC Global.")+'</p><div class="product-price">'+money(p.price)+'</div><button class="product-buy" type="button" data-buy-product="'+escapeHtml(p.id)+'" data-buy-name="'+escapeHtml(p.name)+'" data-buy-price="'+Number(p.price)+'">Beli Sekarang</button></article>').join("");
+    const requestedProduct=new URLSearchParams(window.location.search).get("product");
+    if(requestedProduct){
+      const product=data.find(item=>item.id===requestedProduct);
+      if(product){
+        document.getElementById("checkoutProductId").value=product.id;
+        document.getElementById("checkoutProductLabel").textContent=product.name+" — "+money(product.price);
+        document.getElementById("checkoutFeedback").textContent="";
+        const panel=document.getElementById("publicCheckoutPanel");
+        panel.style.display="block";
+        panel.scrollIntoView({behavior:"smooth",block:"center"});
+      }
+    }
     target.addEventListener("click",event=>{
       const button=event.target.closest("[data-buy-product]");
       if(!button)return;
