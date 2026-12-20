@@ -619,7 +619,7 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     el("approvalCount").textContent = tasks.filter(t => t.status === "review").length+" Tugas";
   }
   function renderOperations() {
-    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><p>Berkas digital: '+(p.digital_file_path?"Tersimpan privat":"Belum diunggah")+'</p>'+(p.digital_file_path?'<button type="button" data-product-audit="'+safe(p.id)+'">Audit isi ZIP</button> <button type="button" data-product-download="'+safe(p.id)+'">Unduh untuk diperiksa</button><pre data-product-audit-result="'+safe(p.id)+'" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#f3f7ff;padding:12px;border-radius:8px;margin-top:10px;font-size:12px"></pre> ':'')+'<select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
+    el("productList").innerHTML = products.map(p => '<div style="padding:10px;border-bottom:1px solid #ddd"><b>'+safe(p.name)+'</b> — '+rupiah(p.price)+'<p>Status: '+(p.status==="active"?"Tampil di katalog publik":"Draf / tersembunyi")+'</p><p>Berkas digital: '+(p.digital_file_path?"Tersimpan privat":"Belum diunggah")+'</p>'+(p.digital_file_path?'<button type="button" data-product-audit="'+safe(p.id)+'">Audit isi ZIP</button> <button type="button" data-product-download="'+safe(p.id)+'">Unduh untuk diperiksa</button><pre data-product-audit-result="'+safe(p.id)+'" style="display:none;white-space:pre-wrap;overflow-wrap:anywhere;max-height:360px;overflow:auto;background:#f3f7ff;padding:12px;border-radius:8px;margin-top:10px;font-size:12px"></pre> ':'')+'<button type="button" data-product-replace="'+safe(p.id)+'">Ganti berkas produk</button> <select data-product-status="'+safe(p.id)+'"><option value="draft" '+(p.status!=="active"?"selected":"")+'>Draf</option><option value="active" '+(p.status==="active"?"selected":"")+'>Terbitkan ke website</option></select> <button type="button" data-product-delete="'+safe(p.id)+'">Hapus</button></div>').join("") || "<p>Belum ada produk.</p>";
     el("marketingList").innerHTML = campaigns.map(c => '<div style="padding:12px;border-bottom:1px solid #ddd"><b>'+safe(c.title)+'</b><p>Kanal: '+safe((c.target_channels||["Website"]).join(", "))+'</p><p>Status: <b>'+safe(({planned:"Draf / menunggu persetujuan",approved:"Disetujui — siap diterbitkan manual",published:"Sudah diterbitkan"})[c.status]||c.status)+'</b></p>'+(c.schedule_at?'<p>Jadwal: '+safe(new Date(c.schedule_at).toLocaleString("id-ID"))+'</p>':'')+'<div style="white-space:pre-wrap">'+safe(c.content)+'</div>'+(c.published_url?'<p><a href="'+safe(c.published_url)+'" target="_blank" rel="noopener">Lihat publikasi</a></p>':'')+(c.status==="planned"?'<button type="button" data-campaign-approve="'+safe(c.id)+'">Setujui Konten</button> ':'')+(c.status==="approved"?'<button type="button" data-campaign-publish="'+safe(c.id)+'">Catat Sudah Diposting</button> ':'')+'<button type="button" data-campaign-delete="'+safe(c.id)+'">Hapus</button></div>').join("") || "<p>Belum ada kampanye.</p>";
     const income = finances.filter(x=>x.type==="income").reduce((n,x)=>n+Number(x.amount),0);
     const expense = finances.filter(x=>x.type==="expense").reduce((n,x)=>n+Number(x.amount),0);
@@ -966,6 +966,48 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     await loadAll();
   });
   el("productList").addEventListener("click",async e=>{
+    const replace=e.target.closest("[data-product-replace]");
+    if(replace&&ownerId&&db()){
+      const product=products.find(p=>p.id===replace.dataset.productReplace);
+      if(!product)return;
+      const picker=document.createElement("input");
+      picker.type="file";
+      picker.accept=".pdf,.docx,.pptx,.xlsx,.zip";
+      picker.onchange=async()=>{
+        const file=picker.files&&picker.files[0];
+        if(!file)return;
+        if(file.size>20*1024*1024){alert("Ukuran berkas maksimal 20 MB.");return;}
+        if(!/\.(pdf|docx|pptx|xlsx|zip)$/i.test(file.name)){alert("Format harus PDF, DOCX, PPTX, XLSX, atau ZIP.");return;}
+        const oldPath=product.digital_file_path||null;
+        const safeName=file.name.replace(/[^a-zA-Z0-9._-]/g,"_").slice(-120);
+        const newPath=ownerId+"/"+crypto.randomUUID()+"/"+safeName;
+        replace.disabled=true;
+        const oldLabel=replace.textContent;
+        replace.textContent="Mengganti berkas...";
+        let uploaded=false;
+        try{
+          const {error:uploadError}=await db().storage.from("aibcc-digital-products").upload(newPath,file,{upsert:false,contentType:file.type||"application/octet-stream"});
+          if(uploadError)throw new Error("Berkas baru gagal diunggah: "+uploadError.message);
+          uploaded=true;
+          const {error:updateError}=await db().from("business_products").update({digital_file_path:newPath}).eq("id",product.id).eq("owner_id",ownerId);
+          if(updateError)throw new Error("Berkas sudah diunggah, tetapi catatan produk gagal diperbarui: "+updateError.message);
+          if(oldPath){
+            const {error:removeError}=await db().storage.from("aibcc-digital-products").remove([oldPath]);
+            if(removeError)console.warn("Berkas lama masih tersimpan dan perlu dibersihkan:",removeError.message);
+          }
+          await loadAll();
+          alert("Berkas produk berhasil diganti. Status produk tidak berubah; produk tetap Draf jika sebelumnya Draf.");
+        }catch(error){
+          if(uploaded)await db().storage.from("aibcc-digital-products").remove([newPath]);
+          alert(error.message||"Berkas belum berhasil diganti.");
+        }finally{
+          replace.disabled=false;
+          replace.textContent=oldLabel;
+        }
+      };
+      picker.click();
+      return;
+    }
     const audit=e.target.closest("[data-product-audit]");
     if(audit&&ownerId&&db()){
       const product=products.find(p=>p.id===audit.dataset.productAudit);
