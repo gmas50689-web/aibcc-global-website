@@ -1,0 +1,24 @@
+{
+  "name": "AIBCC Global",
+  "short_name": "AIBCC",
+  "description": "Dashboard dan pusat kendali bisnis digital AIBCC Global.",
+  "lang": "id-ID",
+  "start_url": "./?source=pwa",
+  "scope": "./",
+  "display": "standalone",
+  "display_override": [
+    "standalone",
+    "minimal-ui"
+  ],
+  "orientation": "portrait",
+  "background_color": "#f7f9fd",
+  "theme_color": "#07152f",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "192x192 512x512",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
