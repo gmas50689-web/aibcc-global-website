@@ -1495,7 +1495,7 @@ document.addEventListener("click", function(event) {
       if(returnedOrder)orderInput.value=returnedOrder;
       if(savedEmail)emailInput.value=savedEmail;
       if(params.get("delivery")==="1"||params.get("order_id")){
-        feedback.textContent="Selamat datang kembali. Periksa status pesanan untuk mendapatkan unduhan setelah pembayaran terkonfirmasi.";
+        feedback.textContent="Selamat datang kembali. Sistem sedang memeriksa pembayaran dan menyiapkan unduhan jika pembayaran sudah terkonfirmasi.";
         document.getElementById("digitalDelivery").scrollIntoView({behavior:"smooth",block:"center"});
       }
     }catch(_){}
@@ -1527,6 +1527,12 @@ document.addEventListener("click", function(event) {
         button.disabled=false;button.textContent="Periksa Pembayaran & Unduh";
       }
     });
+    try{
+      const params=new URLSearchParams(window.location.search);
+      if((params.get("delivery")==="1"||params.get("order_id"))&&orderInput.value.trim()&&emailInput.value.trim()){
+        setTimeout(()=>deliveryForm.requestSubmit(),300);
+      }
+    }catch(_){}
   }
  })();
 </script>
