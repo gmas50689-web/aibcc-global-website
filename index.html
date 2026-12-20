@@ -1550,7 +1550,10 @@ document.addEventListener("click", function(event) {
       installPrompt=null;
       if(choice&&choice.outcome==="accepted") installButton.hidden=true;
     }else{
-      alert('Untuk memasang AIBCC Global: buka menu ⋮ Chrome, lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".');
+      const isAppleMobile=/iPhone|iPad|iPod/i.test(navigator.userAgent);
+      alert(isAppleMobile
+        ? 'Untuk memasang AIBCC Global di iPhone/iPad: buka menu Bagikan di Safari, lalu pilih "Tambahkan ke Layar Utama".'
+        : 'Untuk memasang AIBCC Global: buka menu ⋮ browser, lalu pilih "Instal aplikasi" atau "Tambahkan ke layar utama".');
     }
   });
   window.addEventListener("appinstalled",()=>{installButton.hidden=true;installPrompt=null;});
