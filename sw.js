@@ -50,7 +50,7 @@ self.addEventListener("fetch", event => {
         }
         return response;
       });
-      return cached || network;
+      return cached || network.catch(() => caches.match(request));
     })
   );
 });
