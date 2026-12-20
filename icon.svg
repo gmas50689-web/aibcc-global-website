@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+<defs><linearGradient id="bg" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#07152f"/><stop offset="1" stop-color="#125eaa"/></linearGradient><linearGradient id="glow" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#35d6ed"/><stop offset="1" stop-color="#d9b45d"/></linearGradient></defs>
+<rect width="512" height="512" rx="112" fill="url(#bg)"/>
+<circle cx="256" cy="210" r="142" fill="none" stroke="#4bd9ef" stroke-opacity=".22" stroke-width="12"/>
+<path d="M147 282 205 132h45l-58 150h-45Zm112 0 58-150h45l-58 150h-45Z" fill="url(#glow)"/>
+<path d="M145 312h222" stroke="#fff" stroke-opacity=".8" stroke-width="12" stroke-linecap="round"/>
+<text x="256" y="374" text-anchor="middle" font-family="Arial,sans-serif" font-size="55" font-weight="800" fill="#fff">AIBCC</text>
+<text x="256" y="420" text-anchor="middle" font-family="Arial,sans-serif" font-size="25" font-weight="700" letter-spacing="7" fill="#7deaff">GLOBAL</text>
+</svg>
