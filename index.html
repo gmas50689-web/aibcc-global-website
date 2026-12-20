@@ -193,7 +193,7 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
   <div class="card"><div class="emoji">📝</div><h3>Template & LKPD</h3><p>Perangkat pembelajaran siap dikembangkan.</p></div>
   <div class="card"><div class="emoji">🖼️</div><h3>Creative Assets</h3><p>Desain, ilustrasi, dan aset digital.</p></div>
  </div>
- <div class="catalog-note"><strong>Belanja dengan jelas dan aman.</strong> Produk yang dapat dibeli akan ditampilkan setelah diterbitkan. Saat ini checkout masih berada di lingkungan uji coba (Sandbox), sehingga belum menerima pembayaran sungguhan.</div>
+ <div class="catalog-note"><strong>Belanja dengan jelas dan aman.</strong> Produk yang dapat dibeli akan ditampilkan setelah diterbitkan. Checkout DOKU sedang disiapkan dan akan diuji terlebih dahulu sebelum menerima pembayaran sungguhan.</div>
  <div id="publicProductCatalog" class="cards" aria-live="polite" style="margin-top:24px">
   <div class="card"><p>Memuat produk yang tersedia...</p></div>
  </div>
@@ -208,11 +208,11 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
    <input id="checkoutCustomerEmail" type="email" required maxlength="200" style="width:100%;padding:12px;margin:8px 0">
    <label for="checkoutCustomerPhone">Nomor WhatsApp (opsional)</label>
    <input id="checkoutCustomerPhone" type="tel" maxlength="30" style="width:100%;padding:12px;margin:8px 0">
-   <button id="checkoutPayButton" class="btn" type="submit">Lanjut ke Pembayaran Uji Coba</button>
+   <button id="checkoutPayButton" class="btn" type="submit">Lanjut ke Pembayaran DOKU</button>
    <button id="checkoutCancelButton" type="button" style="margin-left:8px">Batal</button>
    <p id="checkoutFeedback" aria-live="polite" style="margin-top:12px"></p>
   </form>
-  <small style="display:block;margin-top:12px;color:#9a4b16;background:#fff5e8;border:1px solid #f4d3aa;padding:11px;border-radius:9px">Perhatian: pembayaran masih menggunakan Midtrans Sandbox. Jangan gunakan untuk transaksi uang sungguhan.</small>
+  <small style="display:block;margin-top:12px;color:#9a4b16;background:#fff5e8;border:1px solid #f4d3aa;padding:11px;border-radius:9px">Perhatian: checkout DOKU masih dalam tahap pengujian. Jangan gunakan untuk transaksi uang sungguhan sampai pengujian dinyatakan berhasil.</small>
  </div>
  <div class="card" id="digitalDelivery" style="max-width:650px;margin:24px auto">
   <div style="display:flex;align-items:center;gap:12px;margin-bottom:10px"><span style="font-size:30px">📦</span><div><h3>Pesanan Saya</h3><p style="color:#66758d;font-size:14px">Pusat pemeriksaan pesanan dan akses unduhan digital.</p></div></div>
@@ -1458,9 +1458,9 @@ document.addEventListener("click", function(event) {
       const button=document.getElementById("checkoutPayButton");
       const feedback=document.getElementById("checkoutFeedback");
       button.disabled=true;button.textContent="Menyiapkan pembayaran...";
-      feedback.textContent="Menghubungkan ke Midtrans Sandbox...";
+      feedback.textContent="Menghubungkan ke DOKU Checkout...";
       try{
-        const response=await fetch("https://uaihktmdgvythgraxeir.supabase.co/functions/v1/midtrans-gateway/checkout",{
+        const response=await fetch("https://uaihktmdgvythgraxeir.supabase.co/functions/v1/doku-gateway/checkout",{
           method:"POST",
           headers:{"Content-Type":"application/json","apikey":"sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO"},
           body:JSON.stringify({
@@ -1477,7 +1477,7 @@ document.addEventListener("click", function(event) {
           sessionStorage.setItem("aibcc_last_order_id",result.order_id);
           sessionStorage.setItem("aibcc_last_order_email",buyerEmail);
         }catch(_){}
-        feedback.textContent="Pesanan "+result.order_id+" berhasil dibuat. Nomor pesanan tersimpan di browser ini. Mengalihkan ke halaman pembayaran uji coba...";
+        feedback.textContent="Pesanan "+result.order_id+" berhasil dibuat. Nomor pesanan tersimpan di browser ini. Mengalihkan ke halaman pembayaran DOKU...";
         window.location.href=result.redirect_url;
       }catch(error){feedback.textContent=error.message||"Terjadi kesalahan.";button.disabled=false;button.textContent="Coba Lagi";}
     });
