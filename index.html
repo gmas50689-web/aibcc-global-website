@@ -973,7 +973,7 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     backupButton.textContent = "Menyiapkan backup...";
     if (status) status.textContent = "Mengambil data akun Owner dari Supabase...";
     try {
-      const tables = ["ai_agents", "ai_tasks", "business_products", "marketing_campaigns", "finance_transactions", "sales_orders", "payout_destinations", "withdrawal_requests", "store_orders"];
+      const tables = ["ai_agents", "ai_tasks", "business_products", "product_file_audits", "marketing_campaigns", "finance_transactions", "sales_orders", "payout_destinations", "withdrawal_requests", "store_orders"];
       const backupData = {};
       for (const table of tables) {
         let query = db().from(table).select("*");
