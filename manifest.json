@@ -1,7 +1,7 @@
 {
   "name": "AIBCC Global",
   "short_name": "AIBCC",
-  "description": "Dashboard dan pusat kendali bisnis digital AIBCC Global.",
+  "description": "Pusat kendali AIBCC Global untuk memantau produk digital, penjualan, pemasaran, dan operasional AI.",
   "lang": "id-ID",
   "start_url": "./?source=pwa",
   "scope": "./",
@@ -19,6 +19,32 @@
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"
+    }
+  ],
+  "shortcuts": [
+    {
+      "name": "Katalog Produk",
+      "short_name": "Produk",
+      "url": "./#products",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
+    },
+    {
+      "name": "Dashboard Owner",
+      "short_name": "Owner",
+      "url": "./#dashboard",
+      "icons": [
+        {
+          "src": "./icon.svg",
+          "sizes": "any",
+          "type": "image/svg+xml"
+        }
+      ]
     }
   ],
   "id": "./"
