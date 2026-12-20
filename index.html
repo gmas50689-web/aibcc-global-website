@@ -158,6 +158,14 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
 @media(max-width:760px){.vo-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.vo-room{min-height:150px}}
 @media(prefers-reduced-motion:reduce){.vo-person{animation:none!important}}
 
+
+.vo-task{font-size:10px;color:#e0edf8;margin:5px auto 0;max-width:190px;line-height:1.35;opacity:.9;overflow-wrap:anywhere}
+.vo-room[data-state="working"]{border-color:#69e6b5;background:#ffffff1c}
+.vo-room[data-state="review"]{border-color:#ffd36d}
+.vo-room[data-state="pending"]{border-color:#ffb875}
+.vo-head .vo-refresh{border:1px solid #ffffff55;background:#ffffff18;color:white;border-radius:20px;padding:7px 12px;font-size:12px;cursor:pointer}
+.vo-head .vo-refresh:active{transform:scale(.98)}
+
 </style>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 </head>
@@ -322,7 +330,7 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
 
 
   <section class="virtual-office" id="virtualOffice" aria-label="Kantor virtual AIBCC Global">
-    <div class="vo-head"><div><h3>🏢 Kantor Virtual AIBCC Global</h3><p>Aktivitas tim mengikuti status tugas yang tercatat di sistem.</p></div><span class="vo-live" id="voConnection">MENUNGGU DATA SISTEM</span></div>
+    <div class="vo-head"><div><h3>🏢 Kantor Virtual AIBCC Global</h3><p>Aktivitas tim mengikuti status tugas yang tercatat di sistem.</p></div><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="vo-live" id="voConnection">MENUNGGU DATA SISTEM</span><button class="vo-refresh" id="voRefresh" type="button">↻ Segarkan aktivitas</button></div></div>
     <div class="vo-grid" id="virtualOfficeGrid">
       <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">👩‍💻</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>CEO & Strategi</h4><p class="vo-state">Menunggu data</p></article>
       <article class="vo-room" data-state="idle"><div class="vo-scene"><span class="vo-person">🧑‍🔬</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>Riset Pasar</h4><p class="vo-state">Menunggu data</p></article>
@@ -539,6 +547,13 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     const target = el("ownerAuthStatus");
     if (target) { target.textContent = "Koneksi database bermasalah: " + (error.message || error); target.style.color = "#b42335"; }
   };
+  document.addEventListener("click", event => {
+    if (event.target && event.target.id === "voRefresh") {
+      const button = event.target;
+      button.disabled = true; button.textContent = "Memuat...";
+      Promise.resolve(loadAll()).finally(() => { button.disabled = false; button.textContent = "↻ Segarkan aktivitas"; });
+    }
+  });
   async function loadRows(table, order="created_at") {
     const {data,error} = await db().from(table).select("*").eq("owner_id", ownerId).order(order,{ascending:false});
     if(error) throw error;
@@ -582,7 +597,9 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
           if(active){state="working";label=active+" tugas sedang diproses";working+=active;}
           else if(reviewing){state="review";label=reviewing+" hasil menunggu tinjauan";review+=reviewing;}
           else if(queued){state="pending";label=queued+" tugas dalam antrean";pending+=queued;}
-          return '<article class="vo-room" data-state="'+state+'"><div class="vo-scene"><span class="vo-person">'+role.emoji+'</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>'+role.name+'</h4><p class="vo-state">'+label+'</p></article>';
+          const latest=related.slice().sort((a,b)=>new Date(b.updated_at||b.created_at||0)-new Date(a.updated_at||a.created_at||0))[0];
+          const taskHint=latest ? "Tugas terakhir: "+safe(latest.title||"Tanpa judul") : "Belum ada riwayat tugas";
+          return '<article class="vo-room" data-state="'+state+'"><div class="vo-scene"><span class="vo-person">'+role.emoji+'</span><span class="vo-screen"></span><span class="vo-desk"></span></div><h4>'+role.name+'</h4><p class="vo-state">'+label+'</p><p class="vo-task">'+taskHint+'</p></article>';
         }).join("");
         const conn=el("voConnection"); if(conn) conn.textContent="DATA OWNER TERSINKRON";
         const summary=el("voSummary"); if(summary) summary.innerHTML='<span><b>'+working+'</b> tugas aktif</span><span><b>'+review+'</b> menunggu tinjauan</span><span><b>'+pending+'</b> dalam antrean</span>';
