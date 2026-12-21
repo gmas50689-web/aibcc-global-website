@@ -1587,8 +1587,20 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     if(!result.data || result.data.role !== "owner"){ await supabaseClient.auth.signOut(); throw new Error("Akun ini belum terdaftar sebagai Owner. Akses dashboard ditolak."); }
     setAccess(true);
     await window.aibccSetOwner(user.id);
-    if (window.location.hash === "#dokuReconcilePanel") {
-      requestAnimationFrame(() => document.getElementById("dokuReconcilePanel")?.scrollIntoView({behavior:"instant",block:"center"}));
+    const openDokuPanel = window.location.hash === "#dokuReconcilePanel" || new URLSearchParams(window.location.search).get("open") === "doku";
+    if (openDokuPanel) {
+      const jumpToDokuPanel = () => {
+        const panel = document.getElementById("dokuReconcilePanel");
+        if (panel && panel.getClientRects().length) {
+          panel.scrollIntoView({behavior:"auto", block:"center"});
+          panel.style.outline = "3px solid #2563eb";
+          panel.style.outlineOffset = "4px";
+          setTimeout(() => { panel.style.outline = ""; panel.style.outlineOffset = ""; }, 2200);
+        }
+      };
+      requestAnimationFrame(jumpToDokuPanel);
+      setTimeout(jumpToDokuPanel, 500);
+      setTimeout(jumpToDokuPanel, 1400);
     }
   }
   form.addEventListener("submit", async function(event){
