@@ -1769,8 +1769,12 @@ document.addEventListener("click", function(event) {
     });
     try{
       const params=new URLSearchParams(window.location.search);
-      if((params.get("delivery")==="1"||params.get("order_id"))&&orderInput.value.trim()&&emailInput.value.trim()){
-        setTimeout(()=>deliveryForm.requestSubmit(),300);
+      // After DOKU redirects the buyer back, use the order/email saved before checkout.
+      // DOKU may return to the plain callback URL without adding order_id parameters.
+      const hasReturnedOrder = Boolean(params.get("delivery")==="1" || params.get("order_id") || sessionStorage.getItem("aibcc_last_order_id"));
+      if(hasReturnedOrder && orderInput.value.trim() && emailInput.value.trim()){
+        feedback.textContent="Pembayaran selesai. Sistem sedang menyiapkan tautan unduhan secara otomatis...";
+        setTimeout(()=>deliveryForm.requestSubmit(),500);
       }
     }catch(_){}
   }
