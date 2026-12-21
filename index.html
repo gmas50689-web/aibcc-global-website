@@ -1587,6 +1587,9 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     if(!result.data || result.data.role !== "owner"){ await supabaseClient.auth.signOut(); throw new Error("Akun ini belum terdaftar sebagai Owner. Akses dashboard ditolak."); }
     setAccess(true);
     await window.aibccSetOwner(user.id);
+    if (window.location.hash === "#dokuReconcilePanel") {
+      requestAnimationFrame(() => document.getElementById("dokuReconcilePanel")?.scrollIntoView({behavior:"instant",block:"center"}));
+    }
   }
   form.addEventListener("submit", async function(event){
     event.preventDefault(); button.disabled = true; button.textContent = "Memverifikasi...";
