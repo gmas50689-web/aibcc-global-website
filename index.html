@@ -950,6 +950,8 @@ footer{background:#07152f;padding:38px 7%;line-height:2}
     const form=e.currentTarget;
     const button=form.querySelector('button[type="submit"],button:not([type])');
     const name=el("productName").value.trim();
+    const duplicate=products.find(p=>String(p.name||"").trim().toLocaleLowerCase("id-ID")===name.toLocaleLowerCase("id-ID"));
+    if(duplicate)return alert("Nama produk tersebut sudah ada di Product Factory. Buka produk yang sudah ada untuk memperbarui berkas atau statusnya, bukan membuat duplikat baru.");
     const description=el("productDescription").value.trim();
     const price=Number(el("productPrice").value);
     const status=el("productStatus").value;
