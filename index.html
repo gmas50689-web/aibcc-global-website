@@ -1755,7 +1755,25 @@ document.addEventListener("click", function(event) {
           await new Promise(resolve=>setTimeout(resolve,2500));
         }
         if(!result)throw lastError||new Error("Unduhan belum tersedia.");
-        feedback.textContent="Pembayaran terkonfirmasi. Produk: "+result.product_name+". Tautan unduhan berlaku 10 menit.";
+        let emailNotice=" Email konfirmasi sedang diproses.";
+        try{
+          const emailResponse=await fetch("https://uaihktmdgvythgraxeir.supabase.co/functions/v1/send-order-email",{
+            method:"POST",
+            headers:{"Content-Type":"application/json","apikey":"sb_publishable_phKR3KAQxMI_WTOp06CRiQ_OyFkQpEO"},
+            body:JSON.stringify({order_id:orderInput.value.trim(),email:emailInput.value.trim().toLowerCase()})
+          });
+          const emailResult=await emailResponse.json().catch(()=>({}));
+          if(emailResponse.ok&&emailResult.success&&!emailResult.pending){
+            emailNotice=" Email konfirmasi dan tautan unduhan juga telah dikirim ke "+emailInput.value.trim()+".";
+          }else if(emailResult.pending){
+            emailNotice=" Email konfirmasi sedang diproses; silakan periksa kotak masuk beberapa saat lagi.";
+          }else{
+            emailNotice=" Email belum berhasil dikirim, tetapi produk tetap dapat diunduh di sini.";
+          }
+        }catch(_){
+          emailNotice=" Email belum berhasil dikirim, tetapi produk tetap dapat diunduh di sini.";
+        }
+        feedback.textContent="Pembayaran terkonfirmasi. Produk: "+result.product_name+". Tautan unduhan berlaku 10 menit."+emailNotice;
         const a=document.createElement("a");
         a.href=result.download_url;
         a.target="_blank";
